@@ -4,7 +4,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageVersion Include="Appium.WebDriver" Version="9.0.0" />
+    <PackageVersion Include="Appium.WebDriver" Version="9.1.0" />
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
     <PackageVersion Include="BenchmarkDotNet.Diagnostics.Windows" Version="0.15.8" />
     <PackageVersion Include="Castle.Core" Version="5.2.1" />
@@ -14,7 +14,7 @@
     <PackageVersion Include="Meziantou.Xunit.ParallelTestFramework" Version="2.3.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.12.0" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
-    <PackageVersion Include="Microsoft.Playwright.NUnit" Version="1.65.1" />
+    <PackageVersion Include="Microsoft.Playwright.NUnit" Version="1.65.2" />
     <PackageVersion Include="Microsoft.SourceLink.GitHub" Version="11.0.100" />
     <PackageVersion Include="Microsoft.TemplateEngine.Authoring.TemplateVerifier" Version="11.0.100" />
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
@@ -27,7 +27,7 @@
     <PackageVersion Include="RestSharp" Version="114.1.0" />
     <PackageVersion Include="Saucery" Version="5.0.0" />
     <PackageVersion Include="Saucery.Core" Version="4.10.32" />
-    <PackageVersion Include="Saucery.TUnit" Version="1.90.1" />
+    <PackageVersion Include="Saucery.TUnit" Version="1.90.2" />
     <PackageVersion Include="Saucery.XUnit" Version="4.10.32" />
     <PackageVersion Include="Saucery.XUnit.v3" Version="4.0.3" />
     <PackageVersion Include="Selenium.Support" Version="4.54.0" />
