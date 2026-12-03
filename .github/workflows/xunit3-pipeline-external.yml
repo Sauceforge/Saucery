@@ -68,7 +68,7 @@ jobs:
       - name: Compile solution
         run: dotnet build -c ${{ env.CONFIG }}
       - name: Run External XUnit3 Integration Tests
-        run: dotnet run -c ${{ env.CONFIG }} --project ${{ env.EM_XUNIT3_PROJECT }} --no-build
+        run: dotnet run -c ${{ env.CONFIG }} --framework net11.0 --project ${{ env.EM_XUNIT3_PROJECT }} --no-build
 
   xunit3-real-external-tests:
     needs: detect-changes
@@ -85,4 +85,4 @@ jobs:
       - name: Compile solution
         run: dotnet build -c ${{ env.CONFIG }}
       - name: Run External XUnit3 Real Integration Tests
-        run: dotnet run -c ${{ env.CONFIG }} --project ${{ env.EM_RD_XUNIT3_PROJECT }} --no-build
+        run: dotnet run -c ${{ env.CONFIG }} --framework net11.0 --project ${{ env.EM_RD_XUNIT3_PROJECT }} --no-build

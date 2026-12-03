@@ -35,7 +35,9 @@ jobs:
     - name: Setup dotnet
       uses: actions/setup-dotnet@v6
       with:
-        dotnet-version: 11.0.x
+        dotnet-version: |
+          10.0.x
+          11.0.x
 
     - name: Restore solution
       run: dotnet restore
@@ -49,12 +51,15 @@ jobs:
         set -euo pipefail
         mkdir -p "${{ github.workspace }}/${{ env.COVERLET_DIR }}"
 
-        dotnet run -c ${{ env.CONFIG }} \
+        dotnet run -c ${{ env.CONFIG }} --framework net11.0 \
           --project ${{ env.UT_PROJECT }} -- \
           --coverage \
           --coverage-output-format "${{ env.COVERAGE_FORMAT }}" \
           --coverage-output "${{ env.UNIT_COVERAGE_FILENAME }}"
-    
+
+    - name: Run xUnit v3 Unit tests (net10.0)
+      run: dotnet run -c ${{ env.CONFIG }} --framework net10.0 --project ${{ env.UT_PROJECT }}
+
     - name: Enable Automated Test Report Artifact Upload
       uses: actions/github-script@v9
       with:
@@ -63,7 +68,10 @@ jobs:
           core.exportVariable('ACTIONS_RESULTS_URL', process.env['ACTIONS_RESULTS_URL']);
 
     - name: Run Template Tests
-      run: dotnet run -c ${{ env.CONFIG }} --project ${{ env.TT_PROJECT }} --no-build
+      run: dotnet run -c ${{ env.CONFIG }} --framework net11.0 --project ${{ env.TT_PROJECT }} --no-build
+
+    - name: Run Template Tests (net10.0)
+      run: dotnet run -c ${{ env.CONFIG }} --framework net10.0 --project ${{ env.TT_PROJECT }} --no-build
 
     - name: Publish Unit Test Results
       uses: actions/upload-artifact@v7

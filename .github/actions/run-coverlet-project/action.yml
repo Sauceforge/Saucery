@@ -2,6 +2,9 @@ name: Run coverlet project coverage
 inputs:
   test-project:
     required: true
+  framework:
+    required: false
+    default: net11.0
   output:
     required: true
   output-format:
@@ -19,7 +22,20 @@ runs:
     - name: Run project with coverlet-action
       uses: b3b00/coverlet-action@1.3.5
       with:
-        testProject: ${{ inputs.test-project }}
+        # coverlet-action appends testProject verbatim to its `dotnet test` command line,
+        # which is how --framework reaches dotnet test.
+        testProject: ${{ inputs.test-project }} --framework ${{ inputs.framework }}
         output: ${{ inputs.output }}
         outputFormat: ${{ inputs.output-format }}
         excludes: ${{ inputs.excludes }}
+    - name: Strip target framework suffix from coverage file
+      shell: bash
+      run: |
+        # coverlet inserts the TFM into the file name for multi-targeted projects
+        # (opencover.x.xml -> opencover.x.net11.0.xml); restore the expected name.
+        set -euo pipefail
+        OUTPUT='${{ inputs.output }}'
+        SUFFIXED="${{ github.workspace }}/TestResults/${OUTPUT%.*}.${{ inputs.framework }}.${OUTPUT##*.}"
+        if [[ -f "$SUFFIXED" ]]; then
+          mv "$SUFFIXED" "${{ github.workspace }}/TestResults/$OUTPUT"
+        fi

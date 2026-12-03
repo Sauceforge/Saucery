@@ -73,9 +73,13 @@ jobs:
           configuration: ${{ env.CONFIG }}
           coverage-format: ${{ env.COVERAGE_FORMAT }}
           coverage-output: ${{ env.UNIT_COVERAGE_FILENAME }}
+      - name: Run Unit Tests (net10.0)
+        run: dotnet run -c ${{ env.CONFIG }} --framework net10.0 --project ${{ env.UT_PROJECT }}
       - uses: ./.github/actions/enable-test-report-upload
       - name: Run Template Tests
-        run: dotnet run --project ${{ env.TT_PROJECT }} -- --treenode-filter '/*/*/*/*[Category=XUnit]'
+        run: dotnet run --framework net11.0 --project ${{ env.TT_PROJECT }} -- --treenode-filter '/*/*/*/*[Category=XUnit]'
+      - name: Run Template Tests (net10.0)
+        run: dotnet run --framework net10.0 --project ${{ env.TT_PROJECT }} -- --treenode-filter '/*/*/*/*[Category=XUnit]'
       - name: Publish Unit Test Results
         uses: actions/upload-artifact@v7
         with:

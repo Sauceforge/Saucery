@@ -35,10 +35,12 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Setup .NET 11
+      - name: Setup .NET 10 and 11
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: "11.0.x"
+          dotnet-version: |
+            10.0.x
+            11.0.x
 
       - name: Display .NET information
         run: dotnet --info
@@ -60,6 +62,17 @@ jobs:
           dotnet run
           --project Saucery.CoverageGapReporter.Tests/Saucery.CoverageGapReporter.Tests.csproj
           --configuration Release
+          --framework net11.0
+          --
+          --report-trx
+          --results-directory "${{ github.workspace }}/TestResults/coverage-gap-tools"
+
+      - name: Test CoverageGapReporter (TUnit, net10.0)
+        run: >
+          dotnet run
+          --project Saucery.CoverageGapReporter.Tests/Saucery.CoverageGapReporter.Tests.csproj
+          --configuration Release
+          --framework net10.0
           --
           --report-trx
           --results-directory "${{ github.workspace }}/TestResults/coverage-gap-tools"
@@ -69,6 +82,17 @@ jobs:
           dotnet run
           --project Saucery.CoverageGapRemediator.Tests/Saucery.CoverageGapRemediator.Tests.csproj
           --configuration Release
+          --framework net11.0
+          --
+          --report-trx
+          --results-directory "${{ github.workspace }}/TestResults/coverage-gap-tools"
+
+      - name: Test CoverageGapRemediator (TUnit, net10.0)
+        run: >
+          dotnet run
+          --project Saucery.CoverageGapRemediator.Tests/Saucery.CoverageGapRemediator.Tests.csproj
+          --configuration Release
+          --framework net10.0
           --
           --report-trx
           --results-directory "${{ github.workspace }}/TestResults/coverage-gap-tools"
@@ -87,6 +111,7 @@ jobs:
           dotnet run
           --project Saucery.CoverageGapReporter/Saucery.CoverageGapReporter.csproj
           --configuration Release
+          --framework net11.0
           --no-build
           --
           --repo-root "${{ github.workspace }}"

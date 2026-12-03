@@ -176,7 +176,9 @@ jobs:
       - name: Setup dotnet
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 11.0.x
+          dotnet-version: |
+            10.0.x
+            11.0.x
 
       - name: Restore dependencies
         run: dotnet restore "${{ env.SOLN_FILE }}"
@@ -191,10 +193,13 @@ jobs:
 
           mkdir -p "${{ github.workspace }}/${{ env.COVERLET_DIR }}"
 
-          dotnet run -c "${{ env.CONFIG }}" --project "${{ env.TEST_PROJECT }}" -- \
+          dotnet run -c "${{ env.CONFIG }}" --framework net11.0 --project "${{ env.TEST_PROJECT }}" -- \
             --coverage \
             --coverage-output-format "${{ env.COVERAGE_FORMAT }}" \
             --coverage-output "${{ github.workspace }}/${{ env.COVERLET_DIR }}/${{ env.UNIT_COVERAGE_FILENAME }}"
+
+      - name: Run Saucery.NuGet xUnit v3 unit tests (net10.0)
+        run: dotnet run -c "${{ env.CONFIG }}" --framework net10.0 --project "${{ env.TEST_PROJECT }}" --no-build
 
       - name: Display workspace structure
         run: ls -R
