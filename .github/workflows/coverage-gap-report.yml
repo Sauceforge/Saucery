@@ -57,45 +57,20 @@ jobs:
           --configuration Release
           --no-restore
 
-      - name: Test CoverageGapReporter (TUnit)
-        run: >
-          dotnet run
-          --project Saucery.CoverageGapReporter.Tests/Saucery.CoverageGapReporter.Tests.csproj
-          --configuration Release
-          --framework net11.0
-          --
-          --report-trx
-          --results-directory "${{ github.workspace }}/TestResults/coverage-gap-tools"
-
-      - name: Test CoverageGapReporter (TUnit, net10.0)
-        run: >
-          dotnet run
-          --project Saucery.CoverageGapReporter.Tests/Saucery.CoverageGapReporter.Tests.csproj
-          --configuration Release
-          --framework net10.0
-          --
-          --report-trx
-          --results-directory "${{ github.workspace }}/TestResults/coverage-gap-tools"
-
-      - name: Test CoverageGapRemediator (TUnit)
-        run: >
-          dotnet run
-          --project Saucery.CoverageGapRemediator.Tests/Saucery.CoverageGapRemediator.Tests.csproj
-          --configuration Release
-          --framework net11.0
-          --
-          --report-trx
-          --results-directory "${{ github.workspace }}/TestResults/coverage-gap-tools"
-
-      - name: Test CoverageGapRemediator (TUnit, net10.0)
-        run: >
-          dotnet run
-          --project Saucery.CoverageGapRemediator.Tests/Saucery.CoverageGapRemediator.Tests.csproj
-          --configuration Release
-          --framework net10.0
-          --
-          --report-trx
-          --results-directory "${{ github.workspace }}/TestResults/coverage-gap-tools"
+      - name: Test Coverage Gap tools (TUnit, net11.0 + net10.0)
+        # Kept as a single step: TUnit's GitHub reporter rewrites one aggregated table per
+        # step summary, so separate steps would each render a cumulative copy of the table.
+        shell: bash
+        run: |
+          status=0
+          for project in Saucery.CoverageGapReporter.Tests Saucery.CoverageGapRemediator.Tests; do
+            for tfm in net11.0 net10.0; do
+              echo "::group::$project ($tfm)"
+              dotnet run --project "$project/$project.csproj" -c Release --framework "$tfm" -- --report-trx --results-directory "${{ github.workspace }}/TestResults/coverage-gap-tools" || status=1
+              echo "::endgroup::"
+            done
+          done
+          exit $status
 
       - name: Upload Coverage Gap tool test results
         if: always()
