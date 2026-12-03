@@ -17,6 +17,10 @@ inputs:
   runner-kind:
     required: false
     default: mtp
+  framework:
+    description: Target framework folder (e.g. net11.0) the DLL must be built under.
+    required: false
+    default: net11.0
 runs:
   using: composite
   steps:
@@ -25,7 +29,7 @@ runs:
       run: |
         set -euo pipefail
         mkdir -p '${{ inputs.results-directory }}'
-        echo "Searching for runnable ${{ inputs.dll-name }} under ${{ inputs.search-root }}..."
+        echo "Searching for runnable ${{ inputs.framework }} ${{ inputs.dll-name }} under ${{ inputs.search-root }}..."
         DLL=""
         while IFS= read -r CANDIDATE; do
           DIR="$(dirname "$CANDIDATE")"
@@ -33,7 +37,7 @@ runs:
             DLL="$CANDIDATE"
             break
           fi
-        done < <(find '${{ inputs.search-root }}' -type f -name '${{ inputs.dll-name }}' ! -path '*/obj/*' ! -path '*/ref/*' -print)
+        done < <(find '${{ inputs.search-root }}' -type f -name '${{ inputs.dll-name }}' -path '*/${{ inputs.framework }}/*' ! -path '*/obj/*' ! -path '*/ref/*' -print)
 
         if [[ -z "$DLL" ]]; then
           echo "ERROR: runnable ${{ inputs.dll-name }} not found (no adjacent runtimeconfig)." >&2

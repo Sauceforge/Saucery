@@ -35,7 +35,7 @@ jobs:
       run: dotnet build -c ${{ env.CONFIG }}
     
     - name: Run TUnit Integration Tests
-      run: dotnet run -c ${{ env.CONFIG }} --project ${{ env.M_TUNIT_PROJECT }} -- --results-directory "TestResults" --log-level Debug --diagnostic
+      run: dotnet run -c ${{ env.CONFIG }} --framework net11.0 --project ${{ env.M_TUNIT_PROJECT }} -- --results-directory "TestResults" --log-level Debug --diagnostic
 
     - name: Display structure of downloaded files
       run: ls -R
@@ -66,7 +66,7 @@ jobs:
       run: dotnet build -c ${{ env.CONFIG }}
 
     - name: Run TUnit Real Integration Tests
-      run: dotnet run -c ${{ env.CONFIG }} --project ${{ env.M_RD_TUNIT_PROJECT }} -- --results-directory "TestResults" --log-level Debug --diagnostic
+      run: dotnet run -c ${{ env.CONFIG }} --framework net11.0 --project ${{ env.M_RD_TUNIT_PROJECT }} -- --results-directory "TestResults" --log-level Debug --diagnostic
     
     - name: Publish Artifacts
       uses: actions/upload-artifact@v7

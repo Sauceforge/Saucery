@@ -61,23 +61,20 @@ jobs:
           --configuration ${{ env.CONFIG }}
           --no-restore
 
-      - name: Test CoverageGapReporter (TUnit)
-        run: >
-          dotnet run
-          --project Saucery.CoverageGapReporter.Tests/Saucery.CoverageGapReporter.Tests.csproj
-          --configuration ${{ env.CONFIG }}
-          --
-          --report-trx
-          --results-directory "${{ github.workspace }}/TestResults/coverage-gap-tools"
-
-      - name: Test CoverageGapRemediator (TUnit)
-        run: >
-          dotnet run
-          --project Saucery.CoverageGapRemediator.Tests/Saucery.CoverageGapRemediator.Tests.csproj
-          --configuration ${{ env.CONFIG }}
-          --
-          --report-trx
-          --results-directory "${{ github.workspace }}/TestResults/coverage-gap-tools"
+      - name: Test Coverage Gap tools (TUnit, net11.0 + net10.0)
+        # Kept as a single step: TUnit's GitHub reporter rewrites one aggregated table per
+        # step summary, so separate steps would each render a cumulative copy of the table.
+        shell: bash
+        run: |
+          status=0
+          for project in Saucery.CoverageGapReporter.Tests Saucery.CoverageGapRemediator.Tests; do
+            for tfm in net11.0 net10.0; do
+              echo "::group::$project ($tfm)"
+              dotnet run --project "$project/$project.csproj" -c ${{ env.CONFIG }} --framework "$tfm" -- --report-trx --results-directory "${{ github.workspace }}/TestResults/coverage-gap-tools" || status=1
+              echo "::endgroup::"
+            done
+          done
+          exit $status
 
       - name: Upload Coverage Gap tool test results
         if: always()
@@ -93,6 +90,7 @@ jobs:
           dotnet run
           --project Saucery.CoverageGapReporter/Saucery.CoverageGapReporter.csproj
           --configuration ${{ env.CONFIG }}
+          --framework net11.0
           --no-build
 
       - name: Print platform coverage report
@@ -103,6 +101,7 @@ jobs:
           dotnet run
           --project Saucery.CoverageGapRemediator/Saucery.CoverageGapRemediator.csproj
           --configuration ${{ env.CONFIG }}
+          --framework net11.0
           --no-build
           --
           --apply
@@ -162,6 +161,10 @@ jobs:
           configuration: ${{ env.CONFIG }}
           coverage-format: ${{ env.COVERAGE_FORMAT }}
           coverage-output: ${{ env.UNIT_COVERAGE_FILENAME }}
+
+      - name: Run xUnit.v3 unit tests (net10.0)
+        if: steps.actionable.outputs.changed == 'true'
+        run: dotnet run -c ${{ env.CONFIG }} --framework net10.0 --project ${{ env.UT_PROJECT }}
 
       - name: Create remediation branch
         if: success() && steps.actionable.outputs.changed == 'true'

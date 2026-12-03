@@ -92,10 +92,23 @@ jobs:
           coverage-format: ${{ env.COVERAGE_FORMAT }}
           coverage-output: ${{ env.UNIT_COVERAGE_FILENAME }}
 
+      - name: Run Unit Tests (net10.0)
+        run: dotnet run -c ${{ env.CONFIG }} --framework net10.0 --project ${{ env.UT_PROJECT }}
+
       - uses: ./.github/actions/enable-test-report-upload
 
-      - name: Run Template Tests
-        run: dotnet run -c ${{ env.CONFIG }} --project ${{ env.TT_PROJECT }} --no-build
+      - name: Run Template Tests (net11.0 + net10.0)
+        # Kept as a single step: TUnit's GitHub reporter rewrites one aggregated table per
+        # step summary, so separate steps would each render a cumulative copy of the table.
+        shell: bash
+        run: |
+          status=0
+          for tfm in net11.0 net10.0; do
+            echo "::group::Template Tests ($tfm)"
+            dotnet run -c ${{ env.CONFIG }} --framework "$tfm" --project ${{ env.TT_PROJECT }} --no-build || status=1
+            echo "::endgroup::"
+          done
+          exit $status
 
       - name: Upload compiled artifacts
         uses: actions/upload-artifact@v7

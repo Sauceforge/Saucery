@@ -71,7 +71,7 @@ jobs:
       - name: Compile solution
         run: dotnet build -c ${{ env.CONFIG }}
       - name: Run External NUnit Integration Tests
-        run: dotnet test -c ${{ env.CONFIG }} ${{ env.EM_NUNIT_PROJECT }}
+        run: dotnet test -c ${{ env.CONFIG }} ${{ env.EM_NUNIT_PROJECT }} --framework net11.0
 
   nunit-real-external-tests:
     needs: detect-changes
@@ -90,4 +90,4 @@ jobs:
       - name: Compile solution
         run: dotnet build -c ${{ env.CONFIG }}
       - name: Run External NUnit Real Integration Tests
-        run: dotnet test -c ${{ env.CONFIG }} ${{ env.EM_RD_NUNIT_PROJECT }}
+        run: dotnet test -c ${{ env.CONFIG }} ${{ env.EM_RD_NUNIT_PROJECT }} --framework net11.0

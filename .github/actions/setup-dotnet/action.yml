@@ -1,8 +1,11 @@
 name: Setup .NET SDK
+description: Installs the .NET 11 SDK plus the .NET 10 runtime/SDK needed to run net10.0 targets
 inputs:
   dotnet-version:
     required: false
-    default: 11.0.x
+    default: |
+      10.0.x
+      11.0.x
 runs:
   using: composite
   steps:

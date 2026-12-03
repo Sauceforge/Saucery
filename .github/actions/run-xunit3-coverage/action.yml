@@ -5,6 +5,9 @@ inputs:
   configuration:
     required: false
     default: Release
+  framework:
+    required: false
+    default: net11.0
   coverage-format:
     required: false
     default: cobertura
@@ -20,7 +23,7 @@ runs:
       shell: bash
       run: |
         set -euo pipefail
-        dotnet run -c '${{ inputs.configuration }}' --project '${{ inputs.project }}' -- \
+        dotnet run -c '${{ inputs.configuration }}' --framework '${{ inputs.framework }}' --project '${{ inputs.project }}' -- \
           --coverage \
           --coverage-output-format '${{ inputs.coverage-format }}' \
           --coverage-output '${{ inputs.coverage-output }}' \
