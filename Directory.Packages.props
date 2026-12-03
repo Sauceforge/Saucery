@@ -27,8 +27,8 @@
     <PackageVersion Include="RestSharp" Version="114.1.0" />
     <PackageVersion Include="Saucery" Version="5.0.0" />
     <PackageVersion Include="Saucery.Core" Version="4.10.34" />
-    <PackageVersion Include="Saucery.TUnit" Version="1.90.2" />
-    <PackageVersion Include="Saucery.XUnit" Version="4.10.33" />
+    <PackageVersion Include="Saucery.TUnit" Version="1.90.3" />
+    <PackageVersion Include="Saucery.XUnit" Version="4.10.34" />
     <PackageVersion Include="Saucery.XUnit.v3" Version="4.0.3" />
     <PackageVersion Include="Selenium.Support" Version="4.54.0" />
     <PackageVersion Include="Selenium.WebDriver" Version="4.54.0" />
