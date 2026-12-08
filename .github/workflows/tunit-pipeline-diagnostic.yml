@@ -6,11 +6,11 @@ on:
 env:
   PROJECT_NAME: Saucery
   SOLN_FILE: Saucery.slnx                                                                       # full path to your solution file
-  TUNIT_INT_DIR: Merlin.TUnit
-  TUNIT_RD_INT_DIR: Merlin.TUnit.RealDevices
+  TUNIT_INT_DIR: src/Testing/TUnit/Merlin.TUnit
+  TUNIT_RD_INT_DIR: src/Testing/TUnit/Merlin.TUnit.RealDevices
   COVERLET_DIR: ./TestResults
-  M_TUNIT_PROJECT: Merlin.TUnit/Merlin.TUnit.csproj                                             # full path to xunit internal integration test project file
-  M_RD_TUNIT_PROJECT: Merlin.TUnit.RealDevices/Merlin.TUnit.RealDevices.csproj                  # full path to xunit internal integration test project file
+  M_TUNIT_PROJECT: src/Testing/TUnit/Merlin.TUnit/Merlin.TUnit.csproj                                             # full path to xunit internal integration test project file
+  M_RD_TUNIT_PROJECT: src/Testing/TUnit/Merlin.TUnit.RealDevices/Merlin.TUnit.RealDevices.csproj                  # full path to xunit internal integration test project file
   CONFIG: Release
   APP_PACKAGE_PATH: 'published'                                                                 # set this to the path to your web app project, defaults to the repository root
   

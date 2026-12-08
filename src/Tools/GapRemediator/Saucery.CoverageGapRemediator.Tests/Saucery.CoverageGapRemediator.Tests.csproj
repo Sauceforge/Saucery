@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <OutputType>Exe</OutputType>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="TUnit" />
+    <PackageReference Include="Shouldly" />
+    <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Saucery.CoverageGapRemediator\Saucery.CoverageGapRemediator.csproj" />
+    <!-- Contract test: the remediator must read exactly what the reporter writes. -->
+    <ProjectReference Include="..\..\GapReporter\Saucery.CoverageGapReporter\Saucery.CoverageGapReporter.csproj" />
+  </ItemGroup>
+
+</Project>

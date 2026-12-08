@@ -9,15 +9,15 @@ Behavior
 --------
 - Scan the repository for ConcreteProducts/Google/Android{N}Platform.cs files and identify the set of available Android major versions.
 - For any Android major version found that is not already registered in the platform registration points, add the necessary switch arms and typeof(...) entries in:
-  - Saucery.Core/Dojo/Platforms/AndroidPlatformFactory.cs
-  - Saucery.Core/Dojo/DojoExtensions.cs
-  - Saucery.Core.Tests/REST/Data/PlatformTypes.cs
-  - Saucery.Core.Tests.XUnitv3/REST/PlatformTypes.cs
+  - src/Core/Saucery.Core/Dojo/Platforms/AndroidPlatformFactory.cs
+  - src/Core/Saucery.Core/Dojo/DojoExtensions.cs
+  - src/Testing/Core/Saucery.Core.Tests/REST/Data/PlatformTypes.cs
+  - src/Testing/Core/Saucery.Core.Tests.XUnitv3/REST/PlatformTypes.cs
 - Optionally create minimal placeholder creator/product files if an implementation file is present in only one of the two expected locations.
 
 Usage
 -----
-Run the included PowerShell tool: tools\\detect-platforms\\detect-platforms.ps1 from the repository root (pwsh.exe). The script is idempotent and will only apply edits when required. It creates simple backups of files it edits (appending .bak) so changes can be reviewed or reverted.
+Run the included PowerShell tool: src\\Tools\\detect-platforms\\detect-platforms.ps1 from the repository root (pwsh.exe). The script is idempotent and will only apply edits when required. It creates simple backups of files it edits (appending .bak) so changes can be reviewed or reverted.
 
 Notes
 -----

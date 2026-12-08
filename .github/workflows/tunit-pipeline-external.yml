@@ -8,8 +8,8 @@ on:
     paths:
       - '.github/workflows/tunit-pipeline-external.yml'
       - '.github/actions/**'
-      - 'ExternalMerlin.TUnit/**'
-      - 'ExternalMerlin.TUnit.RealDevices/**'
+      - 'src/Testing/TUnit/ExternalMerlin.TUnit/**'
+      - 'src/Testing/TUnit/ExternalMerlin.TUnit.RealDevices/**'
     branches:
       - master
       - 'releases/**'
@@ -23,14 +23,14 @@ on:
 env:
   PROJECT_NAME: Saucery
   SOLN_FILE: Saucery.slnx
-  EM_TUNIT_PROJECT: ExternalMerlin.TUnit/ExternalMerlin.TUnit.csproj
-  EM_RD_TUNIT_PROJECT: ExternalMerlin.TUnit.RealDevices/ExternalMerlin.TUnit.RealDevices.csproj
+  EM_TUNIT_PROJECT: src/Testing/TUnit/ExternalMerlin.TUnit/ExternalMerlin.TUnit.csproj
+  EM_RD_TUNIT_PROJECT: src/Testing/TUnit/ExternalMerlin.TUnit.RealDevices/ExternalMerlin.TUnit.RealDevices.csproj
   CONFIG: Release
   WATCHED_GLOBS: |
     .github/workflows/tunit-pipeline-external.yml
     .github/actions/**
-    ExternalMerlin.TUnit/**
-    ExternalMerlin.TUnit.RealDevices/**
+    src/Testing/TUnit/ExternalMerlin.TUnit/**
+    src/Testing/TUnit/ExternalMerlin.TUnit.RealDevices/**
 
 permissions:
   contents: read

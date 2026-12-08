@@ -11,8 +11,8 @@ env:
   SOLN_FILE: Saucery.slnx
   COVERLET_DIR: ./TestResults
 
-  UT_PROJECT: Saucery.Core.Tests.XUnitv3/Saucery.Core.Tests.XUnitv3.csproj
-  TT_PROJECT: Template.Tests/Template.Tests.csproj
+  UT_PROJECT: src/Testing/Core/Saucery.Core.Tests.XUnitv3/Saucery.Core.Tests.XUnitv3.csproj
+  TT_PROJECT: src/Testing/Core/Template.Tests/Template.Tests.csproj
 
 
   CONFIG: Release
@@ -84,7 +84,7 @@ jobs:
       uses: actions/upload-artifact@v7
       with:
         name: unit-test-results
-        path: Saucery.Core.Tests.XUnitv3/bin/${{ env.CONFIG }}/net11.0/TestResults/${{ env.UNIT_COVERAGE_FILENAME }}
+        path: src/Testing/Core/Saucery.Core.Tests.XUnitv3/bin/${{ env.CONFIG }}/net11.0/TestResults/${{ env.UNIT_COVERAGE_FILENAME }}
 
   generate-report:
     runs-on: ubuntu-latest

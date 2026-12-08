@@ -21,7 +21,8 @@ jobs:
           dotnet-version: "11.0.x"
 
       - name: Generate badge JSON
-        run: dotnet run --framework net11.0 --project Saucery.Badges/Saucery.Badges.csproj
+        working-directory: src
+        run: dotnet run --framework net11.0 --project Tools/Badges/Saucery.Badges/Saucery.Badges.csproj
 
       - name: Commit and push if there are changes
         shell: bash

@@ -7,8 +7,8 @@ on:
     paths:
       - ".github/workflows/nunit-pipeline-external.yml"
       - ".github/actions/**"
-      - "ExternalMerlin.NUnit/**"
-      - "ExternalMerlin.NUnit.RealDevices/**"
+      - "src/Testing/NUnit/ExternalMerlin.NUnit/**"
+      - "src/Testing/NUnit/ExternalMerlin.NUnit.RealDevices/**"
     branches:
       - master
       - "releases/**"
@@ -22,14 +22,14 @@ on:
 env:
   PROJECT_NAME: Saucery
   SOLN_FILE: Saucery.slnx
-  EM_NUNIT_PROJECT: ExternalMerlin.NUnit/ExternalMerlin.NUnit.csproj
-  EM_RD_NUNIT_PROJECT: ExternalMerlin.NUnit.RealDevices/ExternalMerlin.NUnit.RealDevices.csproj
+  EM_NUNIT_PROJECT: src/Testing/NUnit/ExternalMerlin.NUnit/ExternalMerlin.NUnit.csproj
+  EM_RD_NUNIT_PROJECT: src/Testing/NUnit/ExternalMerlin.NUnit.RealDevices/ExternalMerlin.NUnit.RealDevices.csproj
   CONFIG: Release
   WATCHED_GLOBS: |
     .github/workflows/nunit-pipeline-external.yml
     .github/actions/**
-    ExternalMerlin.NUnit/**
-    ExternalMerlin.NUnit.RealDevices/**
+    src/Testing/NUnit/ExternalMerlin.NUnit/**
+    src/Testing/NUnit/ExternalMerlin.NUnit.RealDevices/**
 
 permissions:
   contents: read

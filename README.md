@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="/Saucery.Core/Images/Saucery.Core.png" alt="Saucery" width="200">
+  <img src="/src/Core/Saucery.Core/Images/Saucery.Core.png" alt="Saucery" width="200">
 </p>
 
 <div align="center">
@@ -10,7 +10,7 @@
 [![Codacy Badge](https://app.codacy.com/project/badge/Grade/0ba3cb69efe14366af8c84e485e80077)](https://app.codacy.com/gh/Sauceforge/Saucery/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_grade)
 [![Created](https://img.shields.io/github/created-at/sauceforge/saucery)](https://github.com/Sauceforge/Saucery)
 ![Commits](https://img.shields.io/github/commit-activity/t/sauceforge/saucery)
-[![NuGet](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Sauceforge/Saucery/master/badges/nuget-total-downloads.json&cacheSeconds=60)](https://www.nuget.org/profiles/fullcircle)
+[![NuGet](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Sauceforge/Saucery/master/src/badges/nuget-total-downloads.json&cacheSeconds=60)](https://www.nuget.org/profiles/fullcircle)
 ![GitHub Repo stars](https://img.shields.io/github/stars/Sauceforge/Saucery)
 [![GitHub Sponsors](https://img.shields.io/github/sponsors/Sauceforge)](https://github.com/sponsors/Sauceforge)
 ![GitHub last commit (master)](https://img.shields.io/github/last-commit/Sauceforge/Saucery/master)
@@ -34,7 +34,7 @@ Saucery comes in multiple flavors supporting popular test frameworks. Targeting 
 | Saucery.TUnit ([TUnit](https://github.com/thomhurst/tunit)) | [![nuget](https://img.shields.io/nuget/v/Saucery.TUnit.svg)](https://www.nuget.org/packages/Saucery.TUnit/) [![NuGet Downloads](https://img.shields.io/nuget/dt/Saucery.TUnit)](https://www.nuget.org/stats/packages/Saucery.TUnit?groupby=Version) |
 | Saucery.XUnit.v3 ([XUnit](https://github.com/xunit/xunit)) | [![nuget](https://img.shields.io/nuget/v/Saucery.XUnit.v3.svg)](https://www.nuget.org/packages/Saucery.XUnit.v3/) [![NuGet Downloads](https://img.shields.io/nuget/dt/Saucery.XUnit.v3)](https://www.nuget.org/stats/packages/Saucery.XUnit.v3?groupby=Version) |
 | Saucery.NuGet | [![nuget](https://img.shields.io/nuget/v/Saucery.NuGet.svg)](https://www.nuget.org/packages/Saucery.NuGet/) [![NuGet Downloads](https://img.shields.io/nuget/dt/Saucery.NuGet)](https://www.nuget.org/stats/packages/Saucery.NuGet?groupby=Version) |
-| Number of Saucery Packages | [![nuget](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Sauceforge/Saucery/master/badges/nuget-package-count.json&cacheSeconds=60)](https://www.nuget.org/profiles/fullcircle) |
+| Number of Saucery Packages | [![nuget](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Sauceforge/Saucery/master/src/badges/nuget-package-count.json&cacheSeconds=60)](https://www.nuget.org/profiles/fullcircle) |
 
 ### Sponsoring
 
@@ -58,7 +58,7 @@ These steps apply to all flavors:
 
 ### NUnit
 
-<img src="/Saucery/Images/Saucery.NUnit.png" alt="Saucery" width="100"/>
+<img src="/src/FrontEnd/Saucery/Images/Saucery.NUnit.png" alt="Saucery" width="100"/>
 
 #### 🏁 Quick Start
 
@@ -72,7 +72,7 @@ dotnet new saucery-nunit -n "MyTestProject"
 
 ### XUnit
 
-<img src="/Saucery.XUnit/Images/Saucery.XUnit.png" alt="Saucery.XUnit" width="100"/>
+<img src="/src/FrontEnd/Saucery.XUnit/Images/Saucery.XUnit.png" alt="Saucery.XUnit" width="100"/>
 
 #### 🏁 Quick Start
 
@@ -86,7 +86,7 @@ dotnet new saucery-xunit -n "MyTestProject"
 
 ### TUnit
 
-<img src="/Saucery.TUnit/Images/Saucery.TUnit.png" alt="Saucery.XUnit" width="100"/>
+<img src="/src/FrontEnd/Saucery.TUnit/Images/Saucery.TUnit.png" alt="Saucery.XUnit" width="100"/>
 
 #### 🏁 Quick Start
 
@@ -100,7 +100,7 @@ dotnet new saucery-tunit -n "MyTestProject"
 
 ### XUnit-v3
 
-<img src="/Saucery.XUnit/Images/Saucery.XUnit.png" alt="Saucery.XUnit" width="100"/>
+<img src="/src/FrontEnd/Saucery.XUnit/Images/Saucery.XUnit.png" alt="Saucery.XUnit" width="100"/>
 
 #### 🏁 Quick Start
 
@@ -128,7 +128,7 @@ Yes, Saucery supports Real Devices!
 
 ### NuGet
 
-<img src="/Saucery.NuGet/Images/Saucery.NuGet.png" alt="Saucery.NuGet" width="100"/>
+<img src="/src/Tools/NuGet/Saucery.NuGet/Images/Saucery.NuGet.png" alt="Saucery.NuGet" width="100"/>
 
 A global .NET tool for managing NuGet package upgrades from [NuGet](https://nuget.org) and managing version relationships across multiple packages.
 

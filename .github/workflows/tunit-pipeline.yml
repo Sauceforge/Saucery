@@ -7,9 +7,9 @@ on:
     paths:
       - '.github/workflows/tunit-pipeline.yml'
       # - '.github/actions/**'
-      - 'Saucery.TUnit/**'
-      - 'Merlin.TUnit/**'
-      - 'Merlin.TUnit.RealDevices/**'
+      - 'src/FrontEnd/Saucery.TUnit/**'
+      - 'src/Testing/TUnit/Merlin.TUnit/**'
+      - 'src/Testing/TUnit/Merlin.TUnit.RealDevices/**'
     branches: [master, 'releases/**', 'feat/**', 'feature/**', 'fix/**', 'test/**', 'bug/**']
   workflow_dispatch:
 
@@ -20,22 +20,22 @@ env:
   CONFIG: Release
   COVERLET_DIR: ./TestResults
   BUILD_ARTIFACTS: build-artifacts
-  UT_PROJECT: Saucery.Core.Tests.XUnitv3/Saucery.Core.Tests.XUnitv3.csproj
-  TT_PROJECT: Template.Tests/Template.Tests.csproj
+  UT_PROJECT: src/Testing/Core/Saucery.Core.Tests.XUnitv3/Saucery.Core.Tests.XUnitv3.csproj
+  TT_PROJECT: src/Testing/Core/Template.Tests/Template.Tests.csproj
   COVERAGE_FORMAT: cobertura
   UNIT_COVERAGE_FILENAME: cobertura.unit.xml
   TUNIT_INTEGRATION_COVERAGE_FILENAME: cobertura.tunit.integration.xml
   TUNIT_RD_INTEGRATION_COVERAGE_FILENAME: cobertura.tunit.realdevice.integration.xml
-  PACKAGE_PROJECT: Saucery.TUnit/Saucery.TUnit.csproj
+  PACKAGE_PROJECT: src/FrontEnd/Saucery.TUnit/Saucery.TUnit.csproj
   PACKAGE_ID: Saucery.TUnit
   NUGET_SOURCE: https://api.nuget.org/v3/index.json
   NUGET_USER: fullcircle
   WATCHED_GLOBS: |
     .github/workflows/tunit-pipeline.yml
     .github/actions/**
-    Saucery.TUnit/**
-    Merlin.TUnit/**
-    Merlin.TUnit.RealDevices/**
+    src/FrontEnd/Saucery.TUnit/**
+    src/Testing/TUnit/Merlin.TUnit/**
+    src/Testing/TUnit/Merlin.TUnit.RealDevices/**
 
 jobs:
   detect-changes:
@@ -106,7 +106,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: unit-test-results
-          path: Saucery.Core.Tests.XUnitv3/bin/${{ env.CONFIG }}/net11.0/TestResults/${{ env.UNIT_COVERAGE_FILENAME }}
+          path: src/Testing/Core/Saucery.Core.Tests.XUnitv3/bin/${{ env.CONFIG }}/net11.0/TestResults/${{ env.UNIT_COVERAGE_FILENAME }}
 
   tunit-integration-tests:
     runs-on: ubuntu-latest
@@ -200,7 +200,7 @@ jobs:
       - id: publish
         uses: ./.github/actions/publish-saucery-package
         with:
-          project-path: Saucery.TUnit/Saucery.TUnit.csproj
+          project-path: src/FrontEnd/Saucery.TUnit/Saucery.TUnit.csproj
           package-id: Saucery.TUnit
           configuration: ${{ env.CONFIG }}
           nupkg-dir: artifacts
