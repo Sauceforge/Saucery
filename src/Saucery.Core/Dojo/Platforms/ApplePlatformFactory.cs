@@ -12,7 +12,6 @@ public static class ApplePlatformFactory
         "27.0" => new IOS27PlatformCreator(sp).Create(),
         "26.5" => new IOS265PlatformCreator(sp).Create(),
         "26.1" => new IOS261PlatformCreator(sp).Create(),
-        "26.0" => new IOS26PlatformCreator(sp).Create(),
         "18.6" => new IOS186PlatformCreator(sp).Create(),
         "18.0" => new IOS18PlatformCreator(sp).Create(),
         "17.5" => new IOS175PlatformCreator(sp).Create(),
