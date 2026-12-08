@@ -17,14 +17,21 @@ internal static class RepositoryLocator
 
         foreach(var start in new[] { Directory.GetCurrentDirectory(), AppContext.BaseDirectory }.Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase))
             for(var dir = new DirectoryInfo(start); dir is not null; dir = dir.Parent)
-                if(IsRoot(dir.FullName)) return dir.FullName;
+                if (IsRoot(dir.FullName))
+                {
+                    return dir.FullName;
+                }
 
         throw new DirectoryNotFoundException($"Could not locate a Saucery repository root containing {RepositoryContext.SourceDirectory}/{RepositoryContext.CoreDirectory} and {RepositoryContext.SourceDirectory}/{RepositoryContext.TestsDirectory}. Supply --repo-root <path>.");
     }
 
     private static void Validate(string root)
     {
-        if(!IsRoot(root)) throw new DirectoryNotFoundException($"'{root}' does not contain {RepositoryContext.SourceDirectory}/{RepositoryContext.CoreDirectory} and {RepositoryContext.SourceDirectory}/{RepositoryContext.TestsDirectory}.");
+        if (!IsRoot(root))
+        {
+            throw new DirectoryNotFoundException(
+                $"'{root}' does not contain {RepositoryContext.SourceDirectory}/{RepositoryContext.CoreDirectory} and {RepositoryContext.SourceDirectory}/{RepositoryContext.TestsDirectory}.");
+        }
     }
 
     private static bool IsRoot(string root) =>
