@@ -4,8 +4,8 @@ on:
   push:
     paths:
       - '.github/workflows/saucery-nuget-pipeline.yml'
-      - 'src/Saucery.NuGet/**'
-      - 'src/Saucery.NuGet.Tests/**'
+      - 'src/Tools/NuGet/Saucery.NuGet/**'
+      - 'src/Tools/NuGet/Saucery.NuGet.Tests/**'
     branches:
       - master
       - 'releases/**'
@@ -19,8 +19,8 @@ env:
   SOLN_FILE: Saucery.slnx
   CONFIG: Release
 
-  PROJECT_PATH: src/Saucery.NuGet/Saucery.NuGet.csproj
-  TEST_PROJECT: src/Saucery.NuGet.Tests/Saucery.NuGet.Tests.csproj
+  PROJECT_PATH: src/Tools/NuGet/Saucery.NuGet/Saucery.NuGet.csproj
+  TEST_PROJECT: src/Tools/NuGet/Saucery.NuGet.Tests/Saucery.NuGet.Tests.csproj
   PACKAGE_ID: Saucery.NuGet
 
   ARTIFACT_DIR: artifacts
@@ -32,8 +32,8 @@ env:
 
   WATCHED_GLOBS: |
     .github/workflows/saucery-nuget-pipeline.yml
-    src/Saucery.NuGet/**
-    src/Saucery.NuGet.Tests/**
+    src/Tools/NuGet/Saucery.NuGet/**
+    src/Tools/NuGet/Saucery.NuGet.Tests/**
 
 permissions:
   contents: read

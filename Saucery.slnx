@@ -1,6 +1,6 @@
 <Solution>
   <Folder Name="/Core/">
-    <Project Path="src/Saucery.Core/Saucery.Core.csproj" />
+    <Project Path="src/Core/Saucery.Core/Saucery.Core.csproj" />
   </Folder>
 
   <Folder Name="/Solution Items/">
@@ -44,57 +44,57 @@
   </Folder>
 
   <Folder Name="/FrontEnd/">
-    <Project Path="src/Saucery.Playwright.NUnit/Saucery.Playwright.NUnit.csproj" />
-    <Project Path="src/Saucery.TUnit/Saucery.TUnit.csproj" />
-    <Project Path="src/Saucery.XUnit/Saucery.XUnit.csproj" />
-    <Project Path="src/Saucery.XUnit3/Saucery.XUnit3.csproj" />
-    <Project Path="src/Saucery/Saucery.csproj" />
+    <Project Path="src/FrontEnd/Saucery.Playwright.NUnit/Saucery.Playwright.NUnit.csproj" />
+    <Project Path="src/FrontEnd/Saucery.TUnit/Saucery.TUnit.csproj" />
+    <Project Path="src/FrontEnd/Saucery.XUnit/Saucery.XUnit.csproj" />
+    <Project Path="src/FrontEnd/Saucery.XUnit3/Saucery.XUnit3.csproj" />
+    <Project Path="src/FrontEnd/Saucery/Saucery.csproj" />
   </Folder>
 
   <Folder Name="/Testing/NUnit/">
-    <Project Path="src/ExternalMerlin.NUnit.RealDevices/ExternalMerlin.NUnit.RealDevices.csproj" />
-    <Project Path="src/ExternalMerlin.NUnit/ExternalMerlin.NUnit.csproj" />
-    <Project Path="src/Merlin.NUnit.RealDevices/Merlin.NUnit.RealDevices.csproj" />
-    <Project Path="src/Merlin.NUnit/Merlin.NUnit.csproj" />
-    <Project Path="src/Merlin.Playwright.NUnit/Merlin.Playwright.NUnit.csproj" />
+    <Project Path="src/Testing/NUnit/ExternalMerlin.NUnit.RealDevices/ExternalMerlin.NUnit.RealDevices.csproj" />
+    <Project Path="src/Testing/NUnit/ExternalMerlin.NUnit/ExternalMerlin.NUnit.csproj" />
+    <Project Path="src/Testing/NUnit/Merlin.NUnit.RealDevices/Merlin.NUnit.RealDevices.csproj" />
+    <Project Path="src/Testing/NUnit/Merlin.NUnit/Merlin.NUnit.csproj" />
+    <Project Path="src/Testing/NUnit/Merlin.Playwright.NUnit/Merlin.Playwright.NUnit.csproj" />
   </Folder>
 
   <Folder Name="/Testing/Core/">
-    <Project Path="src/Saucery.Core.Tests.XUnitv3/Saucery.Core.Tests.XUnitv3.csproj" />
-    <Project Path="src/Saucery.Core.Tests/Saucery.Core.Tests.csproj" />
-    <Project Path="src/Template.Tests/Template.Tests.csproj" />
+    <Project Path="src/Testing/Core/Saucery.Core.Tests.XUnitv3/Saucery.Core.Tests.XUnitv3.csproj" />
+    <Project Path="src/Testing/Core/Saucery.Core.Tests/Saucery.Core.Tests.csproj" />
+    <Project Path="src/Testing/Core/Template.Tests/Template.Tests.csproj" />
   </Folder>
 
   <Folder Name="/Testing/XUnit/">
-    <Project Path="src/ExternalMerlin.XUnit.RealDevices/ExternalMerlin.XUnit.RealDevices.csproj" />
-    <Project Path="src/ExternalMerlin.XUnit/ExternalMerlin.XUnit.csproj" />
-    <Project Path="src/Merlin.XUnit.RealDevices/Merlin.XUnit.RealDevices.csproj" />
-    <Project Path="src/Merlin.XUnit/Merlin.XUnit.csproj" />
+    <Project Path="src/Testing/XUnit/ExternalMerlin.XUnit.RealDevices/ExternalMerlin.XUnit.RealDevices.csproj" />
+    <Project Path="src/Testing/XUnit/ExternalMerlin.XUnit/ExternalMerlin.XUnit.csproj" />
+    <Project Path="src/Testing/XUnit/Merlin.XUnit.RealDevices/Merlin.XUnit.RealDevices.csproj" />
+    <Project Path="src/Testing/XUnit/Merlin.XUnit/Merlin.XUnit.csproj" />
   </Folder>
 
   <Folder Name="/Testing/Common/">
-    <Project Path="src/Saucery.Tests.Common/Saucery.Tests.Common.csproj" />
+    <Project Path="src/Testing/Common/Saucery.Tests.Common/Saucery.Tests.Common.csproj" />
   </Folder>
 
   <Folder Name="/Testing/TUnit/">
-    <Project Path="src/ExternalMerlin.TUnit.RealDevices/ExternalMerlin.TUnit.RealDevices.csproj" />
-    <Project Path="src/ExternalMerlin.TUnit/ExternalMerlin.TUnit.csproj" />
-    <Project Path="src/Merlin.TUnit.RealDevices/Merlin.TUnit.RealDevices.csproj" />
-    <Project Path="src/Merlin.TUnit/Merlin.TUnit.csproj" />
+    <Project Path="src/Testing/TUnit/ExternalMerlin.TUnit.RealDevices/ExternalMerlin.TUnit.RealDevices.csproj" />
+    <Project Path="src/Testing/TUnit/ExternalMerlin.TUnit/ExternalMerlin.TUnit.csproj" />
+    <Project Path="src/Testing/TUnit/Merlin.TUnit.RealDevices/Merlin.TUnit.RealDevices.csproj" />
+    <Project Path="src/Testing/TUnit/Merlin.TUnit/Merlin.TUnit.csproj" />
   </Folder>
 
   <Folder Name="/Benchmark/">
-    <Project Path="src/Saucery.Benchmark/Saucery.Benchmark.csproj" />
+    <Project Path="src/Benchmark/Saucery.Benchmark/Saucery.Benchmark.csproj" />
   </Folder>
 
   <Folder Name="/Templates/">
   </Folder>
 
   <Folder Name="/Testing/XUnit3/">
-    <Project Path="src/ExternalMerlin.XUnit3.RealDevices/ExternalMerlin.XUnit3.RealDevices.csproj" />
-    <Project Path="src/ExternalMerlin.XUnit3/ExternalMerlin.XUnit3.csproj" />
-    <Project Path="src/Merlin.XUnit3.RealDevices/Merlin.XUnit3.RealDevices.csproj" />
-    <Project Path="src/Merlin.XUnit3/Merlin.XUnit3.csproj" />
+    <Project Path="src/Testing/XUnit3/ExternalMerlin.XUnit3.RealDevices/ExternalMerlin.XUnit3.RealDevices.csproj" />
+    <Project Path="src/Testing/XUnit3/ExternalMerlin.XUnit3/ExternalMerlin.XUnit3.csproj" />
+    <Project Path="src/Testing/XUnit3/Merlin.XUnit3.RealDevices/Merlin.XUnit3.RealDevices.csproj" />
+    <Project Path="src/Testing/XUnit3/Merlin.XUnit3/Merlin.XUnit3.csproj" />
   </Folder>
 
   <Folder Name="/Templates/NUnit/">
@@ -149,23 +149,23 @@
   </Folder>
 
   <Folder Name="/Tools/">
-    <Project Path="src/PackageManager.Console/PackageManager.Console.csproj" />
+    <Project Path="src/Tools/PackageManager.Console/PackageManager.Console.csproj" />
   </Folder>
 
   <Folder Name="/Tools/Badges/">
-    <Project Path="src/Saucery.Badges.Tests/Saucery.Badges.Tests.csproj" />
-    <Project Path="src/Saucery.Badges/Saucery.Badges.csproj" />
+    <Project Path="src/Tools/Badges/Saucery.Badges.Tests/Saucery.Badges.Tests.csproj" />
+    <Project Path="src/Tools/Badges/Saucery.Badges/Saucery.Badges.csproj" />
   </Folder>
   <Folder Name="/Tools/GapRemediator/">
-    <Project Path="src/Saucery.CoverageGapRemediator.Tests/Saucery.CoverageGapRemediator.Tests.csproj" />
-    <Project Path="src/Saucery.CoverageGapRemediator/Saucery.CoverageGapRemediator.csproj" />
+    <Project Path="src/Tools/GapRemediator/Saucery.CoverageGapRemediator.Tests/Saucery.CoverageGapRemediator.Tests.csproj" />
+    <Project Path="src/Tools/GapRemediator/Saucery.CoverageGapRemediator/Saucery.CoverageGapRemediator.csproj" />
   </Folder>
   <Folder Name="/Tools/GapReporter/">
-    <Project Path="src/Saucery.CoverageGapReporter.Tests/Saucery.CoverageGapReporter.Tests.csproj" />
-    <Project Path="src/Saucery.CoverageGapReporter/Saucery.CoverageGapReporter.csproj" />
+    <Project Path="src/Tools/GapReporter/Saucery.CoverageGapReporter.Tests/Saucery.CoverageGapReporter.Tests.csproj" />
+    <Project Path="src/Tools/GapReporter/Saucery.CoverageGapReporter/Saucery.CoverageGapReporter.csproj" />
   </Folder>
   <Folder Name="/Tools/NuGet/">
-    <Project Path="src/Saucery.NuGet.Tests/Saucery.NuGet.Tests.csproj" />
-    <Project Path="src/Saucery.NuGet/Saucery.NuGet.csproj" />
+    <Project Path="src/Tools/NuGet/Saucery.NuGet.Tests/Saucery.NuGet.Tests.csproj" />
+    <Project Path="src/Tools/NuGet/Saucery.NuGet/Saucery.NuGet.csproj" />
   </Folder>
 </Solution>

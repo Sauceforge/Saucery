@@ -8,7 +8,7 @@ permissions:
 
 env:
   PROJECT_NAME: Saucery.XUnit3
-  PROJECT_PATH: src/Saucery.XUnit3/Saucery.XUnit3.csproj
+  PROJECT_PATH: src/FrontEnd/Saucery.XUnit3/Saucery.XUnit3.csproj
   PACKAGE_ID: Saucery.XUnit3
   CONFIG: Release
   NUPKG_DIR: out

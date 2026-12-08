@@ -7,9 +7,9 @@ on:
     paths:
       - '.github/workflows/nunit-pipeline.yml'
      # - '.github/actions/**'
-      - 'src/Saucery/**'
-      - 'src/Merlin.NUnit/**'
-      - 'src/Merlin.NUnit.RealDevices/**'
+      - 'src/FrontEnd/Saucery/**'
+      - 'src/Testing/NUnit/Merlin.NUnit/**'
+      - 'src/Testing/NUnit/Merlin.NUnit.RealDevices/**'
     branches: [master, 'releases/**', 'feat/**', 'feature/**', 'fix/**', 'test/**']
   workflow_dispatch:
 
@@ -21,10 +21,10 @@ env:
   NUGET_SOURCE: https://api.nuget.org/v3/index.json
   NUGET_USER: fullcircle
   COVERLET_DIR: ./TestResults
-  UT_PROJECT: src/Saucery.Core.Tests.XUnitv3/Saucery.Core.Tests.XUnitv3.csproj
-  TT_PROJECT: src/Template.Tests/Template.Tests.csproj
-  M_NUNIT_PROJECT: src/Merlin.NUnit/Merlin.NUnit.csproj
-  M_RD_NUNIT_PROJECT: src/Merlin.NUnit.RealDevices/Merlin.NUnit.RealDevices.csproj
+  UT_PROJECT: src/Testing/Core/Saucery.Core.Tests.XUnitv3/Saucery.Core.Tests.XUnitv3.csproj
+  TT_PROJECT: src/Testing/Core/Template.Tests/Template.Tests.csproj
+  M_NUNIT_PROJECT: src/Testing/NUnit/Merlin.NUnit/Merlin.NUnit.csproj
+  M_RD_NUNIT_PROJECT: src/Testing/NUnit/Merlin.NUnit.RealDevices/Merlin.NUnit.RealDevices.csproj
   COVERAGE_FORMAT: cobertura
   UNIT_COVERAGE_FILENAME: opencover.unit.xml
   NUNIT_INTEGRATION_COVERAGE_FILENAME: opencover.nunit.integration.xml
@@ -32,9 +32,9 @@ env:
   WATCHED_GLOBS: |
     .github/workflows/nunit-pipeline.yml
     .github/actions/**
-    src/Saucery/**
-    src/Merlin.NUnit/**
-    src/Merlin.NUnit.RealDevices/**
+    src/FrontEnd/Saucery/**
+    src/Testing/NUnit/Merlin.NUnit/**
+    src/Testing/NUnit/Merlin.NUnit.RealDevices/**
 
 jobs:
   detect-changes:
@@ -92,7 +92,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: unit-test-results
-          path: src/Saucery.Core.Tests.XUnitv3/bin/${{ env.CONFIG }}/net11.0/TestResults/${{ env.UNIT_COVERAGE_FILENAME }}
+          path: src/Testing/Core/Saucery.Core.Tests.XUnitv3/bin/${{ env.CONFIG }}/net11.0/TestResults/${{ env.UNIT_COVERAGE_FILENAME }}
 
   nunit-integration-tests:
     runs-on: ubuntu-latest
@@ -166,7 +166,7 @@ jobs:
       - id: publish
         uses: ./.github/actions/publish-saucery-package
         with:
-          project-path: src/Saucery/Saucery.csproj
+          project-path: src/FrontEnd/Saucery/Saucery.csproj
           package-id: Saucery
           configuration: ${{ env.CONFIG }}
           nupkg-dir: artifacts

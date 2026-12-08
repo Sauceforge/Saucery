@@ -1,0 +1,24 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <CollectCoverage>true</CollectCoverage>
+    <CoverletExclude>TUnit.*</CoverletExclude>
+    <CoverletOutputFormat>opencover</CoverletOutputFormat>
+    <SauceryNuGetOptIn>true</SauceryNuGetOptIn>
+  </PropertyGroup>
+
+	<ItemGroup>
+    <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
+    <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\Core\Saucery.Core\Saucery.Core.csproj" />
+		<ProjectReference Include="..\..\Common\Saucery.Tests.Common\Saucery.Tests.Common.csproj" />
+		<ProjectReference Include="..\..\..\FrontEnd\Saucery.TUnit\Saucery.TUnit.csproj" />
+	</ItemGroup>
+</Project>

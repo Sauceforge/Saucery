@@ -10,11 +10,11 @@ on:
     branches:
       - master
     paths:
-      - "src/Saucery.Core/**"
-      - "src/Saucery.Core.Tests/**"
-      - "src/Saucery.Core.Tests.XUnitv3/**"
-      - "src/Saucery.CoverageGapReporter/**"
-      - "src/Saucery.CoverageGapReporter.Tests/**"
+      - "src/Core/Saucery.Core/**"
+      - "src/Testing/Core/Saucery.Core.Tests/**"
+      - "src/Testing/Core/Saucery.Core.Tests.XUnitv3/**"
+      - "src/Tools/GapReporter/Saucery.CoverageGapReporter/**"
+      - "src/Tools/GapReporter/Saucery.CoverageGapReporter.Tests/**"
       - ".github/workflows/coverage-gap-report.yml"
 
 permissions:
@@ -48,12 +48,12 @@ jobs:
       - name: Restore Coverage Gap Reporter
         run: >
           dotnet restore
-          src/Saucery.CoverageGapReporter/Saucery.CoverageGapReporter.csproj
+          src/Tools/GapReporter/Saucery.CoverageGapReporter/Saucery.CoverageGapReporter.csproj
 
       - name: Build Coverage Gap Reporter
         run: >
           dotnet build
-          src/Saucery.CoverageGapReporter/Saucery.CoverageGapReporter.csproj
+          src/Tools/GapReporter/Saucery.CoverageGapReporter/Saucery.CoverageGapReporter.csproj
           --configuration Release
           --no-restore
 
@@ -63,10 +63,10 @@ jobs:
         shell: bash
         run: |
           status=0
-          for project in Saucery.CoverageGapReporter.Tests Saucery.CoverageGapRemediator.Tests; do
+          for project in Tools/GapReporter/Saucery.CoverageGapReporter.Tests Tools/GapRemediator/Saucery.CoverageGapRemediator.Tests; do
             for tfm in net11.0 net10.0; do
               echo "::group::$project ($tfm)"
-              dotnet run --project "src/$project/$project.csproj" -c Release --framework "$tfm" -- --report-trx --results-directory "${{ github.workspace }}/TestResults/coverage-gap-tools" || status=1
+              dotnet run --project "src/$project/$(basename "$project").csproj" -c Release --framework "$tfm" -- --report-trx --results-directory "${{ github.workspace }}/TestResults/coverage-gap-tools" || status=1
               echo "::endgroup::"
             done
           done
@@ -84,7 +84,7 @@ jobs:
       - name: Run Coverage Gap Reporter
         run: >
           dotnet run
-          --project src/Saucery.CoverageGapReporter/Saucery.CoverageGapReporter.csproj
+          --project src/Tools/GapReporter/Saucery.CoverageGapReporter/Saucery.CoverageGapReporter.csproj
           --configuration Release
           --framework net11.0
           --no-build

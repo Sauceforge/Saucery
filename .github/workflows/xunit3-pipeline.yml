@@ -7,9 +7,9 @@ on:
     paths:
       - '.github/workflows/xunit3-pipeline.yml'
     #  - '.github/actions/**'
-      - 'src/Saucery.XUnit3/**'
-      - 'src/Merlin.XUnit3/**'
-      - 'src/Merlin.XUnit3.RealDevices/**'
+      - 'src/FrontEnd/Saucery.XUnit3/**'
+      - 'src/Testing/XUnit3/Merlin.XUnit3/**'
+      - 'src/Testing/XUnit3/Merlin.XUnit3.RealDevices/**'
     branches: [master, 'releases/**', 'feat/**', 'feature/**', 'fix/**', 'test/**']
   workflow_dispatch:
 
@@ -21,10 +21,10 @@ env:
   NUGET_SOURCE: https://api.nuget.org/v3/index.json
   NUGET_USER: fullcircle
   COVERLET_DIR: ./TestResults
-  UT_PROJECT: src/Saucery.Core.Tests.XUnitv3/Saucery.Core.Tests.XUnitv3.csproj
-  TT_PROJECT: src/Template.Tests/Template.Tests.csproj
-  M_XUNIT3_PROJECT: src/Merlin.XUnit3/Merlin.XUnit3.csproj
-  M_RD_XUNIT3_PROJECT: src/Merlin.XUnit3.RealDevices/Merlin.XUnit3.RealDevices.csproj
+  UT_PROJECT: src/Testing/Core/Saucery.Core.Tests.XUnitv3/Saucery.Core.Tests.XUnitv3.csproj
+  TT_PROJECT: src/Testing/Core/Template.Tests/Template.Tests.csproj
+  M_XUNIT3_PROJECT: src/Testing/XUnit3/Merlin.XUnit3/Merlin.XUnit3.csproj
+  M_RD_XUNIT3_PROJECT: src/Testing/XUnit3/Merlin.XUnit3.RealDevices/Merlin.XUnit3.RealDevices.csproj
   COVERAGE_FORMAT: cobertura
   UNIT_COVERAGE_FILENAME: cobertura.unit.xml
   XUNIT3_INTEGRATION_COVERAGE_FILENAME: cobertura.xunit3.integration.xml
@@ -32,9 +32,9 @@ env:
   WATCHED_GLOBS: |
     .github/workflows/xunit3-pipeline.yml
     .github/actions/**
-    src/Saucery.XUnit3/**
-    src/Merlin.XUnit3/**
-    src/Merlin.XUnit3.RealDevices/**
+    src/FrontEnd/Saucery.XUnit3/**
+    src/Testing/XUnit3/Merlin.XUnit3/**
+    src/Testing/XUnit3/Merlin.XUnit3.RealDevices/**
 
 jobs:
   detect-changes:
@@ -90,7 +90,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: unit-test-results
-          path: src/Saucery.Core.Tests.XUnitv3/bin/${{ env.CONFIG }}/net11.0/TestResults/${{ env.UNIT_COVERAGE_FILENAME }}
+          path: src/Testing/Core/Saucery.Core.Tests.XUnitv3/bin/${{ env.CONFIG }}/net11.0/TestResults/${{ env.UNIT_COVERAGE_FILENAME }}
 
   xunit3-integration-tests:
     runs-on: ubuntu-latest
@@ -117,7 +117,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: xunit3-integration-test-results
-          path: src/Merlin.XUnit3/bin/${{ env.CONFIG }}/net11.0/TestResults/${{ env.XUNIT3_INTEGRATION_COVERAGE_FILENAME }}
+          path: src/Testing/XUnit3/Merlin.XUnit3/bin/${{ env.CONFIG }}/net11.0/TestResults/${{ env.XUNIT3_INTEGRATION_COVERAGE_FILENAME }}
 
   xunit3-real-integration-tests:
     runs-on: ubuntu-latest
@@ -144,7 +144,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: xunit3-real-integration-test-results
-          path: src/Merlin.XUnit3.RealDevices/bin/${{ env.CONFIG }}/net11.0/TestResults/${{ env.XUNIT3_RD_INTEGRATION_COVERAGE_FILENAME }}
+          path: src/Testing/XUnit3/Merlin.XUnit3.RealDevices/bin/${{ env.CONFIG }}/net11.0/TestResults/${{ env.XUNIT3_RD_INTEGRATION_COVERAGE_FILENAME }}
 
   publish-saucery-xunit3:
     runs-on: ubuntu-latest
@@ -164,7 +164,7 @@ jobs:
       - id: publish
         uses: ./.github/actions/publish-saucery-package
         with:
-          project-path: src/Saucery.XUnit3/Saucery.XUnit3.csproj
+          project-path: src/FrontEnd/Saucery.XUnit3/Saucery.XUnit3.csproj
           package-id: Saucery.XUnit.v3
           configuration: ${{ env.CONFIG }}
           nupkg-dir: artifacts

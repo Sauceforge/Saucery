@@ -8,8 +8,8 @@ on:
     paths:
       - ".github/workflows/xunit-pipeline-external.yml"
       - ".github/actions/**"
-      - "src/ExternalMerlin.XUnit/**"
-      - "src/ExternalMerlin.XUnit.RealDevices/**"
+      - "src/Testing/XUnit/ExternalMerlin.XUnit/**"
+      - "src/Testing/XUnit/ExternalMerlin.XUnit.RealDevices/**"
     branches:
       - master
       - "releases/**"
@@ -22,14 +22,14 @@ on:
 env:
   PROJECT_NAME: Saucery
   SOLN_FILE: Saucery.slnx
-  EM_XUNIT_PROJECT: src/ExternalMerlin.XUnit/ExternalMerlin.XUnit.csproj
-  EM_RD_XUNIT_PROJECT: src/ExternalMerlin.XUnit.RealDevices/ExternalMerlin.XUnit.RealDevices.csproj
+  EM_XUNIT_PROJECT: src/Testing/XUnit/ExternalMerlin.XUnit/ExternalMerlin.XUnit.csproj
+  EM_RD_XUNIT_PROJECT: src/Testing/XUnit/ExternalMerlin.XUnit.RealDevices/ExternalMerlin.XUnit.RealDevices.csproj
   CONFIG: Release
   WATCHED_GLOBS: |
     .github/workflows/xunit-pipeline-external.yml
     .github/actions/**
-    src/ExternalMerlin.XUnit/**
-    src/ExternalMerlin.XUnit.RealDevices/**
+    src/Testing/XUnit/ExternalMerlin.XUnit/**
+    src/Testing/XUnit/ExternalMerlin.XUnit.RealDevices/**
 
 permissions:
   contents: read

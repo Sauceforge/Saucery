@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="/Saucery.Core/Images/Saucery.Core.png" alt="Saucery" width="200">
+  <img src="/src/Core/Saucery.Core/Images/Saucery.Core.png" alt="Saucery" width="200">
 </p>
 
 <div align="center">
@@ -58,7 +58,7 @@ These steps apply to all flavors:
 
 ### NUnit
 
-<img src="/Saucery/Images/Saucery.NUnit.png" alt="Saucery" width="100"/>
+<img src="/src/FrontEnd/Saucery/Images/Saucery.NUnit.png" alt="Saucery" width="100"/>
 
 #### 🏁 Quick Start
 
@@ -72,7 +72,7 @@ dotnet new saucery-nunit -n "MyTestProject"
 
 ### XUnit
 
-<img src="/Saucery.XUnit/Images/Saucery.XUnit.png" alt="Saucery.XUnit" width="100"/>
+<img src="/src/FrontEnd/Saucery.XUnit/Images/Saucery.XUnit.png" alt="Saucery.XUnit" width="100"/>
 
 #### 🏁 Quick Start
 
@@ -86,7 +86,7 @@ dotnet new saucery-xunit -n "MyTestProject"
 
 ### TUnit
 
-<img src="/Saucery.TUnit/Images/Saucery.TUnit.png" alt="Saucery.XUnit" width="100"/>
+<img src="/src/FrontEnd/Saucery.TUnit/Images/Saucery.TUnit.png" alt="Saucery.XUnit" width="100"/>
 
 #### 🏁 Quick Start
 
@@ -100,7 +100,7 @@ dotnet new saucery-tunit -n "MyTestProject"
 
 ### XUnit-v3
 
-<img src="/Saucery.XUnit/Images/Saucery.XUnit.png" alt="Saucery.XUnit" width="100"/>
+<img src="/src/FrontEnd/Saucery.XUnit/Images/Saucery.XUnit.png" alt="Saucery.XUnit" width="100"/>
 
 #### 🏁 Quick Start
 
@@ -128,7 +128,7 @@ Yes, Saucery supports Real Devices!
 
 ### NuGet
 
-<img src="/Saucery.NuGet/Images/Saucery.NuGet.png" alt="Saucery.NuGet" width="100"/>
+<img src="/src/Tools/NuGet/Saucery.NuGet/Images/Saucery.NuGet.png" alt="Saucery.NuGet" width="100"/>
 
 A global .NET tool for managing NuGet package upgrades from [NuGet](https://nuget.org) and managing version relationships across multiple packages.
 
