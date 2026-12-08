@@ -221,7 +221,7 @@ internal static class MissingSynthesizer
         var referencedConstants = new HashSet<string>(StringComparer.Ordinal);
         foreach(var relative in new[] { source.ProductFile, source.CreatorFile, source.BrowserCreatorFile }.Where(x => x is not null)!)
         {
-            var text = File.ReadAllText(context.PathFromRoot(relative!));
+            var text = File.ReadAllText(context.PathFromSource(relative!));
             foreach(Match match in Regex.Matches(text, @"SauceryConstants\.(?<name>[A-Z][A-Z0-9_]*)"))
                 referencedConstants.Add(match.Groups["name"].Value);
         }
@@ -292,8 +292,8 @@ internal static class MissingSynthesizer
         var targetRelative = Path.Combine(directory, Path.GetFileName(transformedPath).Replace(sourceType, targetType, StringComparison.Ordinal))
             .Replace('\\', '/');
 
-        if(File.Exists(context.PathFromRoot(targetRelative))) return;
-        changes.Write(targetRelative, map.Transform(File.ReadAllText(context.PathFromRoot(sourceRelative))));
+        if(File.Exists(context.PathFromSource(targetRelative))) return;
+        changes.Write(targetRelative, map.Transform(File.ReadAllText(context.PathFromSource(sourceRelative))));
     }
 
     private static void InsertTransformedRegistrations(
@@ -330,7 +330,7 @@ internal static class MissingSynthesizer
                 var candidate = string.Join(Environment.NewLine, candidateLines);
                 try
                 {
-                    CSharpGuard.AssertValid(candidate, context.PathFromRoot(file));
+                    CSharpGuard.AssertValid(candidate, context.PathFromSource(file));
                     lines = candidateLines;
                 }
                 catch(InvalidDataException ex)
@@ -558,7 +558,7 @@ internal static class RealDeviceDeclarations
     public static IReadOnlyList<string> DeclarationFiles(RepositoryContext context, CoverageDiscrepancy target) =>
         [.. CoreSourceFiles(context)
             .Where(path => File.ReadLines(path).Any(line => IsDeclarationLine(line, target)))
-            .Select(context.Relative)
+            .Select(context.RelativeToSource)
             .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)];
 
     /// <summary>
@@ -582,7 +582,7 @@ internal static class RealDeviceDeclarations
     // Checked relative to the repository root so a checkout that itself lives under a
     // bin/obj directory is not mistaken for build output.
     public static bool IsBuildOutput(RepositoryContext context, string path) =>
-        context.Relative(path)
+        context.RelativeToSource(path)
             .Split('/', StringSplitOptions.RemoveEmptyEntries)
             .Any(part => part.Equals("bin", StringComparison.OrdinalIgnoreCase) ||
                          part.Equals("obj", StringComparison.OrdinalIgnoreCase));
@@ -704,7 +704,7 @@ internal static class ObsoleteTargetResolver
         RepositoryContext context,
         CoverageDiscrepancy target)
     {
-        var path = context.PathFromRoot(
+        var path = context.PathFromSource(
             "Saucery.Core/Dojo/Browsers/BrowserFactory.cs");
 
         if(!File.Exists(path))
@@ -775,7 +775,7 @@ internal static class ObsoleteTargetResolver
             .Where(file => Regex.IsMatch(
                 File.ReadAllText(file),
                 $@"\bclass\s+{Regex.Escape(typeName)}\b"))
-            .Select(context.Relative)
+            .Select(context.RelativeToSource)
             .ToArray();
 
         if(matches.Length == 1)
@@ -898,7 +898,7 @@ internal static class ObsoleteSynthesizer
 
         foreach(var relative in files)
         {
-            var path = context.PathFromRoot(relative);
+            var path = context.PathFromSource(relative);
             if(!File.Exists(path))
                 continue;
 
@@ -945,7 +945,7 @@ internal static class ObsoleteSynthesizer
     {
         foreach(var relative in RealDeviceDeclarations.DeclarationFiles(context, target))
         {
-            var path = context.PathFromRoot(relative);
+            var path = context.PathFromSource(relative);
             var lines = changes.Read(relative).Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n').ToList();
             var changed = false;
 
@@ -995,7 +995,7 @@ internal static class ObsoleteSynthesizer
             foreach(var path in Directory.EnumerateFiles(testRoot, "*.cs", SearchOption.AllDirectories)
                          .Where(path => !RealDeviceDeclarations.IsBuildOutput(context, path)))
             {
-                var relative = context.Relative(path);
+                var relative = context.RelativeToSource(path);
                 var lines = changes.Read(relative).Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n').ToList();
                 // Only this family's real-device tests (RealIOS*/RealAndroid*): an Android major
                 // must never touch the iOS version list, which shares the same digits.
@@ -1168,7 +1168,7 @@ internal static class ObsoleteSynthesizer
             .Where(Directory.Exists)
             .SelectMany(root => Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories)))
         {
-            var relative = context.Relative(path);
+            var relative = context.RelativeToSource(path);
             if(deletedFiles.Contains(relative))
                 continue;
 
@@ -1222,7 +1222,7 @@ internal static class ObsoleteSynthesizer
 
             foreach(var path in Directory.EnumerateFiles(testRoot, "*.cs", SearchOption.AllDirectories))
             {
-                var relative = context.Relative(path);
+                var relative = context.RelativeToSource(path);
                 var original = File.ReadAllText(path);
                 var lines = original.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n').ToList();
                 var changed = false;
@@ -1390,7 +1390,7 @@ internal static class ObsoleteSynthesizer
     {
         foreach(var path in Directory.EnumerateFiles(testRoot, "*.cs", SearchOption.AllDirectories))
         {
-            var relative = context.Relative(path);
+            var relative = context.RelativeToSource(path);
 
             // ChangeCollector.Write writes immediately through the repository transaction,
             // so Read returns the latest remediated content for this file.
@@ -1427,7 +1427,7 @@ internal static class ObsoleteSynthesizer
         }
 
         Console.WriteLine(
-            $"    No {methodName} count assertion was found under {context.Relative(testRoot)}; no count adjustment was required.");
+            $"    No {methodName} count assertion was found under {context.RelativeToSource(testRoot)}; no count adjustment was required.");
     }
 
     private static IReadOnlyList<string> CountTestMethodNames(CoverageDiscrepancy target)

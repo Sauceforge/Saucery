@@ -10,11 +10,11 @@ on:
     branches:
       - master
     paths:
-      - "Saucery.Core/**"
-      - "Saucery.Core.Tests/**"
-      - "Saucery.Core.Tests.XUnitv3/**"
-      - "Saucery.CoverageGapReporter/**"
-      - "Saucery.CoverageGapReporter.Tests/**"
+      - "src/Saucery.Core/**"
+      - "src/Saucery.Core.Tests/**"
+      - "src/Saucery.Core.Tests.XUnitv3/**"
+      - "src/Saucery.CoverageGapReporter/**"
+      - "src/Saucery.CoverageGapReporter.Tests/**"
       - ".github/workflows/coverage-gap-report.yml"
 
 permissions:
@@ -48,12 +48,12 @@ jobs:
       - name: Restore Coverage Gap Reporter
         run: >
           dotnet restore
-          Saucery.CoverageGapReporter/Saucery.CoverageGapReporter.csproj
+          src/Saucery.CoverageGapReporter/Saucery.CoverageGapReporter.csproj
 
       - name: Build Coverage Gap Reporter
         run: >
           dotnet build
-          Saucery.CoverageGapReporter/Saucery.CoverageGapReporter.csproj
+          src/Saucery.CoverageGapReporter/Saucery.CoverageGapReporter.csproj
           --configuration Release
           --no-restore
 
@@ -66,7 +66,7 @@ jobs:
           for project in Saucery.CoverageGapReporter.Tests Saucery.CoverageGapRemediator.Tests; do
             for tfm in net11.0 net10.0; do
               echo "::group::$project ($tfm)"
-              dotnet run --project "$project/$project.csproj" -c Release --framework "$tfm" -- --report-trx --results-directory "${{ github.workspace }}/TestResults/coverage-gap-tools" || status=1
+              dotnet run --project "src/$project/$project.csproj" -c Release --framework "$tfm" -- --report-trx --results-directory "${{ github.workspace }}/TestResults/coverage-gap-tools" || status=1
               echo "::endgroup::"
             done
           done
@@ -84,7 +84,7 @@ jobs:
       - name: Run Coverage Gap Reporter
         run: >
           dotnet run
-          --project Saucery.CoverageGapReporter/Saucery.CoverageGapReporter.csproj
+          --project src/Saucery.CoverageGapReporter/Saucery.CoverageGapReporter.csproj
           --configuration Release
           --framework net11.0
           --no-build

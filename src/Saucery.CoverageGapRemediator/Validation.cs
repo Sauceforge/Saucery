@@ -15,7 +15,7 @@ internal sealed class RepositoryValidator
         var coreBuild = await ProcessRunner.RunAsync(
             "dotnet",
             ["build", Path.Combine("Saucery.Core", "Saucery.Core.csproj"), "-c", "Release"],
-            context.Root);
+            context.Source);
 
         messages.Add($"Build Saucery.Core: {(coreBuild.ExitCode == 0 ? "PASS" : "FAIL")}");
         if(coreBuild.ExitCode != 0)
@@ -26,11 +26,11 @@ internal sealed class RepositoryValidator
 
         foreach(var testProject in context.TestProjects)
         {
-            var relativeProject = context.Relative(testProject);
+            var relativeProject = context.RelativeToSource(testProject);
             var testBuild = await ProcessRunner.RunAsync(
                 "dotnet",
                 ["build", relativeProject, "-c", "Release"],
-                context.Root);
+                context.Source);
 
             messages.Add($"Build {relativeProject}: {(testBuild.ExitCode == 0 ? "PASS" : "FAIL")}");
             if(testBuild.ExitCode != 0)
@@ -55,7 +55,7 @@ internal sealed class RepositoryValidator
                     "--region", "us-west-1",
                     "--include-real", "true"
                 ],
-                context.Root);
+                context.Source);
 
             messages.Add($"Re-run CoverageGapReporter: {(reporter.ExitCode == 0 ? "PASS" : "FAIL")}");
             if(reporter.ExitCode != 0)
@@ -110,11 +110,11 @@ internal sealed class RepositoryValidator
             return new(false, messages, Array.Empty<CoverageDiscrepancy>());
         }
 
-        var relativeXunitV3Project = context.Relative(xunitV3Project);
+        var relativeXunitV3Project = context.RelativeToSource(xunitV3Project);
         var tests = await ProcessRunner.RunAsync(
             "dotnet",
             ["run", "--project", relativeXunitV3Project, "--configuration", "Release"],
-            context.Root);
+            context.Source);
 
         // Test output is authoritative. Do not trust the process exit code alone:
         // Microsoft.Testing.Platform/dotnet run can produce a failed-test summary even

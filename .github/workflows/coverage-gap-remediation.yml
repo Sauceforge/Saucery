@@ -8,8 +8,8 @@ on:
   
   push:
     paths:
-      - "Saucery.CoverageGapRemediator/**"
-      - "Saucery.CoverageGapRemediator.Tests/**"
+      - "src/Saucery.CoverageGapRemediator/**"
+      - "src/Saucery.CoverageGapRemediator.Tests/**"
       - ".github/workflows/coverage-gap-remediation.yml"
 
 permissions:
@@ -18,7 +18,7 @@ permissions:
 
 env:
   CONFIG: Release
-  UT_PROJECT: Saucery.Core.Tests.XUnitv3/Saucery.Core.Tests.XUnitv3.csproj
+  UT_PROJECT: src/Saucery.Core.Tests.XUnitv3/Saucery.Core.Tests.XUnitv3.csproj
   COVERAGE_FORMAT: cobertura
   UNIT_COVERAGE_FILENAME: coverage.cobertura.xml
   SAUCE_USER_NAME: ${{ secrets.SAUCE_USER_NAME }}
@@ -40,24 +40,24 @@ jobs:
       - name: Restore Coverage Gap Reporter
         run: >
           dotnet restore
-          Saucery.CoverageGapReporter/Saucery.CoverageGapReporter.csproj
+          src/Saucery.CoverageGapReporter/Saucery.CoverageGapReporter.csproj
 
       - name: Build Coverage Gap Reporter
         run: >
           dotnet build
-          Saucery.CoverageGapReporter/Saucery.CoverageGapReporter.csproj
+          src/Saucery.CoverageGapReporter/Saucery.CoverageGapReporter.csproj
           --configuration ${{ env.CONFIG }}
           --no-restore
 
       - name: Restore Coverage Gap Remediator
         run: >
           dotnet restore
-          Saucery.CoverageGapRemediator/Saucery.CoverageGapRemediator.csproj
+          src/Saucery.CoverageGapRemediator/Saucery.CoverageGapRemediator.csproj
 
       - name: Build Coverage Gap Remediator
         run: >
           dotnet build
-          Saucery.CoverageGapRemediator/Saucery.CoverageGapRemediator.csproj
+          src/Saucery.CoverageGapRemediator/Saucery.CoverageGapRemediator.csproj
           --configuration ${{ env.CONFIG }}
           --no-restore
 
@@ -70,7 +70,7 @@ jobs:
           for project in Saucery.CoverageGapReporter.Tests Saucery.CoverageGapRemediator.Tests; do
             for tfm in net11.0 net10.0; do
               echo "::group::$project ($tfm)"
-              dotnet run --project "$project/$project.csproj" -c ${{ env.CONFIG }} --framework "$tfm" -- --report-trx --results-directory "${{ github.workspace }}/TestResults/coverage-gap-tools" || status=1
+              dotnet run --project "src/$project/$project.csproj" -c ${{ env.CONFIG }} --framework "$tfm" -- --report-trx --results-directory "${{ github.workspace }}/TestResults/coverage-gap-tools" || status=1
               echo "::endgroup::"
             done
           done
@@ -88,7 +88,7 @@ jobs:
       - name: Generate platform coverage report
         run: >
           dotnet run
-          --project Saucery.CoverageGapReporter/Saucery.CoverageGapReporter.csproj
+          --project src/Saucery.CoverageGapReporter/Saucery.CoverageGapReporter.csproj
           --configuration ${{ env.CONFIG }}
           --framework net11.0
           --no-build
@@ -99,7 +99,7 @@ jobs:
       - name: Apply platform remediations
         run: >
           dotnet run
-          --project Saucery.CoverageGapRemediator/Saucery.CoverageGapRemediator.csproj
+          --project src/Saucery.CoverageGapRemediator/Saucery.CoverageGapRemediator.csproj
           --configuration ${{ env.CONFIG }}
           --framework net11.0
           --no-build

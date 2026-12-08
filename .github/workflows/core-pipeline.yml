@@ -6,7 +6,7 @@ on:
   push:
     paths:
       - '.github/workflows/core-pipeline.yml'
-      - 'Saucery.Core/**'
+      - 'src/Saucery.Core/**'
     branches: [master, 'releases/**', 'feat/**', 'feature/**', 'fix/**', 'test/**', 'bug/**']
   workflow_dispatch:
   schedule:
@@ -30,15 +30,15 @@ env:
   WATCHED_GLOBS: |
     .github/workflows/core-pipeline.yml
     .github/actions/**
-    Saucery.Core/**
-    Saucery.Core.Tests/**
+    src/Saucery.Core/**
+    src/Saucery.Core.Tests/**
 
-  UT_PROJECT: Saucery.Core.Tests.XUnitv3/Saucery.Core.Tests.XUnitv3.csproj
-  TT_PROJECT: Template.Tests/Template.Tests.csproj
-  M_NUNIT_PROJECT: Merlin.NUnit/Merlin.NUnit.csproj
-  M_RD_NUNIT_PROJECT: Merlin.NUnit.RealDevices/Merlin.NUnit.RealDevices.csproj
-  M_XUNIT_PROJECT: Merlin.XUnit/Merlin.XUnit.csproj
-  M_RD_XUNIT_PROJECT: Merlin.XUnit.RealDevices/Merlin.XUnit.RealDevices.csproj
+  UT_PROJECT: src/Saucery.Core.Tests.XUnitv3/Saucery.Core.Tests.XUnitv3.csproj
+  TT_PROJECT: src/Template.Tests/Template.Tests.csproj
+  M_NUNIT_PROJECT: src/Merlin.NUnit/Merlin.NUnit.csproj
+  M_RD_NUNIT_PROJECT: src/Merlin.NUnit.RealDevices/Merlin.NUnit.RealDevices.csproj
+  M_XUNIT_PROJECT: src/Merlin.XUnit/Merlin.XUnit.csproj
+  M_RD_XUNIT_PROJECT: src/Merlin.XUnit.RealDevices/Merlin.XUnit.RealDevices.csproj
 
   UNIT_COVERAGE_FILENAME: opencover.unit.xml
   NUNIT_INTEGRATION_COVERAGE_FILENAME: opencover.nunit.integration.xml
@@ -122,7 +122,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: unit-test-results
-          path: Saucery.Core.Tests.XUnitv3/bin/${{ env.CONFIG }}/net11.0/TestResults/${{ env.UNIT_COVERAGE_FILENAME }}
+          path: src/Saucery.Core.Tests.XUnitv3/bin/${{ env.CONFIG }}/net11.0/TestResults/${{ env.UNIT_COVERAGE_FILENAME }}
 
   xunit3-integration-tests:
     runs-on: ubuntu-latest
@@ -143,7 +143,7 @@ jobs:
 
       - uses: ./.github/actions/run-dotnet-dll-coverage
         with:
-          search-root: Merlin.XUnit3
+          search-root: src/Merlin.XUnit3
           dll-name: Merlin.XUnit3.dll
           runtimeconfig-name: Merlin.XUnit3.runtimeconfig.json
           coverage-format: ${{ env.COVERAGE_FORMAT }}
@@ -174,7 +174,7 @@ jobs:
 
       - uses: ./.github/actions/run-dotnet-dll-coverage
         with:
-          search-root: Merlin.XUnit3.RealDevices
+          search-root: src/Merlin.XUnit3.RealDevices
           dll-name: Merlin.XUnit3.RealDevices.dll
           runtimeconfig-name: Merlin.XUnit3.RealDevices.runtimeconfig.json
           coverage-format: ${{ env.COVERAGE_FORMAT }}
@@ -396,7 +396,7 @@ jobs:
       - id: publish
         uses: ./.github/actions/publish-saucery-package
         with:
-          project-path: Saucery.Core/Saucery.Core.csproj
+          project-path: src/Saucery.Core/Saucery.Core.csproj
           package-id: Saucery.Core
           configuration: ${{ env.CONFIG }}
           nupkg-dir: artifacts

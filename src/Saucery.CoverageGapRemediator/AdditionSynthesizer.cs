@@ -135,7 +135,7 @@ internal static class AdditionSynthesizer
     /// <summary>Existing declarations of the same kind and family, read from DojoExtensions.</summary>
     internal static IReadOnlyList<PlatformIdentity> Declarations(RepositoryContext context, PlatformIdentity like)
     {
-        var path = context.PathFromRoot(DojoExtensions);
+        var path = context.PathFromSource(DojoExtensions);
         var result = new List<PlatformIdentity>();
         var osLabel = like.TypePrefix == "IOS" ? "iOS" : "Linux";
 
@@ -198,7 +198,7 @@ internal static class AdditionSynthesizer
         var file = FindClassFile(context, sibling.ProductType, "/Platforms/ConcreteProducts/");
         return file is null
             ? []
-            : Regex.Matches(File.ReadAllText(context.PathFromRoot(file)), @"SauceryConstants\.(?<n>BROWSER_[A-Z_]+)")
+            : Regex.Matches(File.ReadAllText(context.PathFromSource(file)), @"SauceryConstants\.(?<n>BROWSER_[A-Z_]+)")
                 .Select(m => m.Groups["n"].Value)
                 .ToHashSet(StringComparer.Ordinal);
     }
@@ -284,7 +284,7 @@ internal static class AdditionSynthesizer
 
         var offered = new HashSet<string>(StringComparer.Ordinal);
         foreach (Match m in Regex.Matches(
-                     File.ReadAllText(context.PathFromRoot(Constants)),
+                     File.ReadAllText(context.PathFromSource(Constants)),
                      @"const\s+string\s+(?<name>BROWSER_[A-Z_]+)\s*=\s*""(?<value>[^""]+)"""))
         {
             // Exact match: Sauce api_names equal the primary constants ("MicrosoftEdge"), while
@@ -413,7 +413,7 @@ internal static class AdditionSynthesizer
         RealDeviceDeclarations.CoreSourceFiles(context)
             .Where(f => f.Replace('\\', '/').Contains(segment, StringComparison.OrdinalIgnoreCase))
             .Where(f => Regex.IsMatch(File.ReadAllText(f), $@"\bclass\s+{Regex.Escape(typeName)}\b"))
-            .Select(context.Relative)
+            .Select(context.RelativeToSource)
             .FirstOrDefault();
 
     // ---------------------------------------------------------------- Core registrations
@@ -424,7 +424,7 @@ internal static class AdditionSynthesizer
     {
         foreach (var path in RealDeviceDeclarations.CoreSourceFiles(context))
         {
-            var relative = context.Relative(path);
+            var relative = context.RelativeToSource(path);
             if (relative.Contains("/ConcreteProducts/", StringComparison.OrdinalIgnoreCase) ||
                 relative.Contains("/ConcreteCreators/", StringComparison.OrdinalIgnoreCase))
                 continue;
@@ -496,7 +496,7 @@ internal static class AdditionSynthesizer
 
                 try
                 {
-                    CSharpGuard.AssertValid(string.Join(Environment.NewLine, candidate), context.PathFromRoot(group.Key));
+                    CSharpGuard.AssertValid(string.Join(Environment.NewLine, candidate), context.PathFromSource(group.Key));
                 }
                 catch (InvalidDataException)
                 {
@@ -542,7 +542,7 @@ internal static class AdditionSynthesizer
             foreach (var path in Directory.EnumerateFiles(testRoot, "*.cs", SearchOption.AllDirectories)
                          .Where(p => !RealDeviceDeclarations.IsBuildOutput(context, p)))
             {
-                var relative = context.Relative(path);
+                var relative = context.RelativeToSource(path);
                 var fileName = Path.GetFileName(path);
                 var lines = changes.Read(relative).Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n').ToList();
                 var before = string.Join("\n", lines);

@@ -9,6 +9,7 @@ namespace Saucery.CoverageGapReporter;
 internal static class Program
 {
     internal const string ReporterBuild = "lifecycle-readme-v7";
+    private const string SourceDirectory = "src";
     private const string CoreProjectDirectory = "Saucery.Core";
     private const string TestsProjectDirectory = "Saucery.Core.Tests";
 
@@ -18,8 +19,8 @@ internal static class Program
         {
             var options = Options.Parse(args);
             var repoRoot = ResolveRepositoryRoot(options.RepositoryRoot);
-            var coreRoot = Path.Combine(repoRoot, CoreProjectDirectory);
-            var testsRoot = Path.Combine(repoRoot, TestsProjectDirectory);
+            var coreRoot = Path.Combine(repoRoot, SourceDirectory, CoreProjectDirectory);
+            var testsRoot = Path.Combine(repoRoot, SourceDirectory, TestsProjectDirectory);
 
             Console.WriteLine($"Reporter build: {ReporterBuild}");
             Console.WriteLine($"Repository: {repoRoot}");
@@ -130,8 +131,8 @@ internal static class Program
             }
 
             throw new DirectoryNotFoundException(
-                $"The supplied repository root does not contain both '{CoreProjectDirectory}' " +
-                $"and '{TestsProjectDirectory}': {explicitRoot}");
+                $"The supplied repository root does not contain both '{SourceDirectory}/{CoreProjectDirectory}' " +
+                $"and '{SourceDirectory}/{TestsProjectDirectory}': {explicitRoot}");
         }
 
         var starts = new[]
@@ -162,8 +163,8 @@ internal static class Program
     }
 
     private static bool ContainsRequiredProjects(string directory) =>
-        Directory.Exists(Path.Combine(directory, CoreProjectDirectory)) &&
-        Directory.Exists(Path.Combine(directory, TestsProjectDirectory));
+        Directory.Exists(Path.Combine(directory, SourceDirectory, CoreProjectDirectory)) &&
+        Directory.Exists(Path.Combine(directory, SourceDirectory, TestsProjectDirectory));
 
     private static HttpClient CreateHttpClient(SauceCredentials credentials)
     {

@@ -22,7 +22,7 @@ internal sealed class RepositoryModel
             .Concat(context.TestRoots.SelectMany(root => Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories)))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
-        var lines = files.ToDictionary(context.Relative, File.ReadAllLines, StringComparer.OrdinalIgnoreCase);
+        var lines = files.ToDictionary(context.RelativeToSource, File.ReadAllLines, StringComparer.OrdinalIgnoreCase);
         var products = files.Where(x => x.Replace('\\', '/').Contains("/ConcreteProducts/", StringComparison.OrdinalIgnoreCase)).ToArray();
         var prototypes = new List<PlatformPrototype>();
 
@@ -52,9 +52,9 @@ internal sealed class RepositoryModel
                 : PlatformRequirementKind.DesktopPlatform;
 
             prototypes.Add(new PlatformPrototype(
-                family, prefix, version, kind, productType, context.Relative(productFile),
-                creatorFile is null ? null : creatorType, creatorFile is null ? null : context.Relative(creatorFile),
-                browserCreatorFile is null ? null : browserCreatorType, browserCreatorFile is null ? null : context.Relative(browserCreatorFile),
+                family, prefix, version, kind, productType, context.RelativeToSource(productFile),
+                creatorFile is null ? null : creatorType, creatorFile is null ? null : context.RelativeToSource(creatorFile),
+                browserCreatorFile is null ? null : browserCreatorType, browserCreatorFile is null ? null : context.RelativeToSource(browserCreatorFile),
                 refs, helpers, VersionNumber(version)));
         }
 

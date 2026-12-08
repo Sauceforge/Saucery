@@ -19,27 +19,38 @@ internal static class RepositoryLocator
             for(var dir = new DirectoryInfo(start); dir is not null; dir = dir.Parent)
                 if(IsRoot(dir.FullName)) return dir.FullName;
 
-        throw new DirectoryNotFoundException("Could not locate a Saucery repository root containing Saucery.Core and Saucery.Core.Tests. Supply --repo-root <path>.");
+        throw new DirectoryNotFoundException($"Could not locate a Saucery repository root containing {RepositoryContext.SourceDirectory}/Saucery.Core and {RepositoryContext.SourceDirectory}/Saucery.Core.Tests. Supply --repo-root <path>.");
     }
 
     private static void Validate(string root)
     {
-        if(!IsRoot(root)) throw new DirectoryNotFoundException($"'{root}' does not contain Saucery.Core and Saucery.Core.Tests.");
+        if(!IsRoot(root)) throw new DirectoryNotFoundException($"'{root}' does not contain {RepositoryContext.SourceDirectory}/Saucery.Core and {RepositoryContext.SourceDirectory}/Saucery.Core.Tests.");
     }
 
-    private static bool IsRoot(string root) => Directory.Exists(Path.Combine(root, "Saucery.Core")) && Directory.Exists(Path.Combine(root, "Saucery.Core.Tests"));
+    private static bool IsRoot(string root) =>
+        Directory.Exists(Path.Combine(root, RepositoryContext.SourceDirectory, "Saucery.Core")) &&
+        Directory.Exists(Path.Combine(root, RepositoryContext.SourceDirectory, "Saucery.Core.Tests"));
 }
 
+/// <summary>
+/// Repository layout: <see cref="Root"/> holds README.md and the coverage report, and every
+/// project folder lives under <see cref="Source"/>. Paths given to <see cref="PathFromSource"/>
+/// and returned by <see cref="RelativeToSource"/> are relative to <see cref="Source"/>,
+/// for example "Saucery.Core/Dojo/DojoExtensions.cs".
+/// </summary>
 internal sealed class RepositoryContext(string root)
 {
+    public const string SourceDirectory = "src";
+
     public string Root { get; } = root;
-    public string Core => Path.Combine(Root, "Saucery.Core");
-    public string Tests => Path.Combine(Root, "Saucery.Core.Tests");
-    public string XUnit3Tests => Path.Combine(Root, "Saucery.Core.Tests,XUnit3");
-    public string ReporterProject => Path.Combine(Root, "Saucery.CoverageGapReporter", "Saucery.CoverageGapReporter.csproj");
+    public string Source => Path.Combine(Root, SourceDirectory);
+    public string Core => Path.Combine(Source, "Saucery.Core");
+    public string Tests => Path.Combine(Source, "Saucery.Core.Tests");
+    public string XUnit3Tests => Path.Combine(Source, "Saucery.Core.Tests,XUnit3");
+    public string ReporterProject => Path.Combine(Source, "Saucery.CoverageGapReporter", "Saucery.CoverageGapReporter.csproj");
 
     public IReadOnlyList<string> TestRoots =>
-        Directory.EnumerateDirectories(Root, "Saucery.Core.Tests*", SearchOption.TopDirectoryOnly)
+        Directory.EnumerateDirectories(Source, "Saucery.Core.Tests*", SearchOption.TopDirectoryOnly)
             .Where(path => Directory.EnumerateFiles(path, "*.csproj", SearchOption.TopDirectoryOnly).Any())
             .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
             .ToArray();
@@ -50,8 +61,8 @@ internal sealed class RepositoryContext(string root)
             .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
-    public string PathFromRoot(string relative) => Path.GetFullPath(Path.Combine(Root, relative.Replace('/', Path.DirectorySeparatorChar)));
-    public string Relative(string path) => Path.GetRelativePath(Root, path).Replace('\\', '/');
+    public string PathFromSource(string relative) => Path.GetFullPath(Path.Combine(Source, relative.Replace('/', Path.DirectorySeparatorChar)));
+    public string RelativeToSource(string path) => Path.GetRelativePath(Source, path).Replace('\\', '/');
 }
 
 internal sealed class RepositoryTransaction
@@ -102,32 +113,32 @@ internal sealed class ChangeCollector(RepositoryContext context, RepositoryTrans
     public IReadOnlyCollection<string> CreatedFiles => created;
     public IReadOnlyCollection<string> DeletedFiles => deleted;
 
-    public string Read(string relative) => File.ReadAllText(context.PathFromRoot(relative));
+    public string Read(string relative) => File.ReadAllText(context.PathFromSource(relative));
 
     public void Write(string relative, string content)
     {
-        var path = context.PathFromRoot(relative);
+        var path = context.PathFromSource(relative);
         var existed = File.Exists(path);
         if(path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)) CSharpGuard.AssertValid(content, path);
         var old = existed ? File.ReadAllText(path) : null;
         if(old == content) return;
         transaction.WriteText(path, content);
-        (existed ? changed : created).Add(context.Relative(path));
+        (existed ? changed : created).Add(context.RelativeToSource(path));
     }
 
     public void Modify(string relative, Func<string, string> edit)
     {
-        var path = context.PathFromRoot(relative);
+        var path = context.PathFromSource(relative);
         if(!File.Exists(path)) throw new FileNotFoundException($"Required source file was not found: {relative}", path);
         Write(relative, edit(File.ReadAllText(path)));
     }
 
     public void Delete(string relative)
     {
-        var path = context.PathFromRoot(relative);
+        var path = context.PathFromSource(relative);
         if(!File.Exists(path)) return;
         transaction.Delete(path);
-        deleted.Add(context.Relative(path));
+        deleted.Add(context.RelativeToSource(path));
     }
 }
 

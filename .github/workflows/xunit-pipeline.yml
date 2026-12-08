@@ -7,9 +7,9 @@ on:
     paths:
       - '.github/workflows/xunit-pipeline.yml'
     #  - '.github/actions/**'
-      - 'Saucery.XUnit/**'
-      - 'Merlin.XUnit/**'
-      - 'Merlin.XUnit.RealDevices/**'
+      - 'src/Saucery.XUnit/**'
+      - 'src/Merlin.XUnit/**'
+      - 'src/Merlin.XUnit.RealDevices/**'
     branches: [master, 'releases/**', 'feat/**', 'feature/**', 'fix/**', 'test/**']
   workflow_dispatch:
 
@@ -21,10 +21,10 @@ env:
   NUGET_SOURCE: https://api.nuget.org/v3/index.json
   NUGET_USER: fullcircle
   COVERLET_DIR: ./TestResults
-  UT_PROJECT: Saucery.Core.Tests.XUnitv3/Saucery.Core.Tests.XUnitv3.csproj
-  TT_PROJECT: Template.Tests/Template.Tests.csproj
-  M_XUNIT_PROJECT: Merlin.XUnit/Merlin.XUnit.csproj
-  M_RD_XUNIT_PROJECT: Merlin.XUnit.RealDevices/Merlin.XUnit.RealDevices.csproj
+  UT_PROJECT: src/Saucery.Core.Tests.XUnitv3/Saucery.Core.Tests.XUnitv3.csproj
+  TT_PROJECT: src/Template.Tests/Template.Tests.csproj
+  M_XUNIT_PROJECT: src/Merlin.XUnit/Merlin.XUnit.csproj
+  M_RD_XUNIT_PROJECT: src/Merlin.XUnit.RealDevices/Merlin.XUnit.RealDevices.csproj
   COVERAGE_FORMAT: cobertura
   UNIT_COVERAGE_FILENAME: cobertura.unit.xml
   XUNIT_INTEGRATION_COVERAGE_FILENAME: cobertura.xunit.integration.xml
@@ -32,9 +32,9 @@ env:
   WATCHED_GLOBS: |
     .github/workflows/xunit-pipeline.yml
     .github/actions/**
-    Saucery.XUnit/**
-    Merlin.XUnit/**
-    Merlin.XUnit.RealDevices/**
+    src/Saucery.XUnit/**
+    src/Merlin.XUnit/**
+    src/Merlin.XUnit.RealDevices/**
 
 jobs:
   detect-changes:
@@ -92,7 +92,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: unit-test-results
-          path: Saucery.Core.Tests.XUnitv3/bin/${{ env.CONFIG }}/net11.0/TestResults/${{ env.UNIT_COVERAGE_FILENAME }}
+          path: src/Saucery.Core.Tests.XUnitv3/bin/${{ env.CONFIG }}/net11.0/TestResults/${{ env.UNIT_COVERAGE_FILENAME }}
 
   xunit-integration-tests:
     runs-on: ubuntu-latest
@@ -166,7 +166,7 @@ jobs:
       - id: publish
         uses: ./.github/actions/publish-saucery-package
         with:
-          project-path: Saucery.XUnit/Saucery.XUnit.csproj
+          project-path: src/Saucery.XUnit/Saucery.XUnit.csproj
           package-id: Saucery.XUnit
           configuration: ${{ env.CONFIG }}
           nupkg-dir: artifacts

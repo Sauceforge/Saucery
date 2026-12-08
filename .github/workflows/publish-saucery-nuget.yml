@@ -8,7 +8,7 @@ permissions:
 
 env:
   PROJECT_NAME: Saucery.NuGet
-  PROJECT_PATH: Saucery.NuGet/Saucery.NuGet.csproj
+  PROJECT_PATH: src/Saucery.NuGet/Saucery.NuGet.csproj
   PACKAGE_ID: Saucery.NuGet
   CONFIG: Release
   NUPKG_DIR: out

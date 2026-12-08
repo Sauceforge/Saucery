@@ -6,7 +6,7 @@ namespace Saucery.CoverageGapRemediator.Tests;
 /// A miniature Saucery repository on disk with the same layout and declaration shapes as the
 /// real one: simulators/emulators keyed by exact version, real devices by major version, desktop
 /// platforms by SauceryConstants, and both Core test projects (TUnit and xUnit.v3), each in its
-/// own row style. Deleted on dispose.
+/// own row style. Project folders sit under src/, as in the real repository. Deleted on dispose.
 /// </summary>
 internal sealed class FixtureRepository : IDisposable
 {
@@ -26,15 +26,19 @@ internal sealed class FixtureRepository : IDisposable
     }
 
     public string Root { get; }
+
+    /// <summary>The src/ folder that holds the project folders; relative paths below are resolved against it.</summary>
+    public string Source => Path.Combine(Root, RepositoryContext.SourceDirectory);
+
     public RepositoryContext Context { get; }
 
     public ChangeCollector NewChanges() => new(Context, new RepositoryTransaction());
 
     /// <summary>File text with line endings normalized to \n.</summary>
     public string Read(string relativePath) =>
-        File.ReadAllText(Path.Combine(Root, relativePath)).Replace("\r\n", "\n", StringComparison.Ordinal);
+        File.ReadAllText(Path.Combine(Source, relativePath)).Replace("\r\n", "\n", StringComparison.Ordinal);
 
-    public bool Exists(string relativePath) => File.Exists(Path.Combine(Root, relativePath));
+    public bool Exists(string relativePath) => File.Exists(Path.Combine(Source, relativePath));
 
     /// <summary>Lines of a static member, from its declaration to its terminating semicolon.</summary>
     public string Member(string relativePath, string memberName)
@@ -56,7 +60,7 @@ internal sealed class FixtureRepository : IDisposable
 
     private void Write(string relativePath, string content)
     {
-        var path = Path.Combine(Root, relativePath);
+        var path = Path.Combine(Source, relativePath);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, content);
     }
