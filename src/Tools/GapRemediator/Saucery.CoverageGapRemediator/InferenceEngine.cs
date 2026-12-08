@@ -292,7 +292,10 @@ internal static class MissingSynthesizer
         var targetRelative = Path.Combine(directory, Path.GetFileName(transformedPath).Replace(sourceType, targetType, StringComparison.Ordinal))
             .Replace('\\', '/');
 
-        if(File.Exists(context.PathFromSource(targetRelative))) return;
+        if (File.Exists(context.PathFromSource(targetRelative)))
+        {
+            return;
+        }
         changes.Write(targetRelative, map.Transform(File.ReadAllText(context.PathFromSource(sourceRelative))));
     }
 
