@@ -40,16 +40,19 @@ public sealed class ProjectVersionPlanner(DiscoveryResult discovery, IReadOnlyDi
         }
         
         var oldVersion = Current(project);
-        if (!project.Selected || (!project.Policy.BumpOwnVersion && string.IsNullOrWhiteSpace(project.Policy.SyncWith))) 
-            return finalVersions[project.Path] = oldVersion;
-        
-        if (oldVersion == null && string.IsNullOrWhiteSpace(project.Policy.SyncWith)) {
-            discovery.Warnings.Add($"No explicit own PackageVersion in {project.Path}; version policy skipped.");
+        if (!project.Selected || (!project.Policy.BumpOwnVersion && string.IsNullOrWhiteSpace(project.Policy.SyncWith))) { 
             return finalVersions[project.Path] = oldVersion;
         }
-        
-        if (!visiting.Add(project.Path)) 
+
+        if (oldVersion == null && string.IsNullOrWhiteSpace(project.Policy.SyncWith)) {
+            discovery.Warnings.Add($"No explicit own PackageVersion in {project.Path}; version policy skipped.");
+
+            return finalVersions[project.Path] = oldVersion;
+        }
+
+        if(!visiting.Add(project.Path)) {
             throw new InvalidOperationException($"Circular version policy involving {project.Path}.");
+        }
         
         try {
             string? next = oldVersion; string reason = "";
@@ -64,9 +67,7 @@ public sealed class ProjectVersionPlanner(DiscoveryResult discovery, IReadOnlyDi
                             candidates.Add(Resolve(reference)!);
                         }
                     }
-                }
-
-                if (candidates.Count == 0) {
+               
                     foreach(var item in project.Targets.SelectMany(t => t.CentralVersions).Where(i => Ids.Equals(i.Identity, sync))) {
                         var declaration = discovery.Declarations.SingleOrDefault(d => d.Central && 
                                                                                         PathRules.Comparer.Equals(d.Key.Path, item.DefiningFile) && 
@@ -78,6 +79,7 @@ public sealed class ProjectVersionPlanner(DiscoveryResult discovery, IReadOnlyDi
 
                 // Retain legacy central sync fallback when no direct reference matches.
                 var resolved = Unique(candidates, $"{project.Path} sync-with {sync}");
+                
                 if(resolved == null) {
                     discovery.Warnings.Add($"Cannot resolve sync-with '{sync}' for {project.Path}; version unchanged.");
                 } else if(!XmlWorkspace.LiteralVersion(resolved)) {
@@ -87,6 +89,7 @@ public sealed class ProjectVersionPlanner(DiscoveryResult discovery, IReadOnlyDi
                 }
             } else if (project.Policy.BumpOwnVersion) {
                 bool changed = impact.ContainsKey(project.Path);
+                
                 if (changed && oldVersion != null) { 
                     next = PackageVersionBumper.IncrementVersion(oldVersion, project.Policy.VersionSegment); reason = "effective dependencies changed"; 
                 }

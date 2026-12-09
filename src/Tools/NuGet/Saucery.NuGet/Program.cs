@@ -103,27 +103,55 @@ rootCommand.SetAction(async (parseResult, cancellationToken) => {
         ExcludeProjects = parseResult.GetValue(excludeProjectsOption) ?? [],
         VersionsBehind = parseResult.GetValue(versionsBehindOption)
     };
+
     try {
-        if (solution is null || !solution.Exists) throw new FileNotFoundException("Solution file not found", solution?.FullName);
-        if (options.VersionsBehind < 0) throw new ArgumentException("--versions-behind must be nonnegative.");
-        if (!options.Batch && !string.IsNullOrWhiteSpace(options.SyncWith) && options.Projects.Length == 0)
+        if(solution is null || !solution.Exists) {
+            throw new FileNotFoundException("Solution file not found", solution?.FullName);
+        }
+
+        if(options.VersionsBehind < 0) {
+            throw new ArgumentException("--versions-behind must be nonnegative.");
+        }
+        
+        if(!options.Batch && !string.IsNullOrWhiteSpace(options.SyncWith) && options.Projects.Length == 0) {
             throw new ArgumentException("--sync-with requires at least one --project.");
-        if (options.Batch && (options.Projects.Length > 0 || options.BumpOwnVersion || !string.IsNullOrWhiteSpace(options.SyncWith)))
+        }
+        
+        if(options.Batch && (options.Projects.Length > 0 || options.BumpOwnVersion || !string.IsNullOrWhiteSpace(options.SyncWith))) {
             throw new ArgumentException("--batch uses configuration policies instead of --project, --bump-own-version or --sync-with.");
+        }
+        
         Console.WriteLine($"Solution: {options.Solution}");
         Console.WriteLine($"Dry run: {options.DryRun}; batch: {options.Batch}");
         using var apiClient = new NuGetApiClient();
         var builder = new UpdatePlanBuilder(new DependencyDiscovery(new MsBuildProjectEvaluator()), apiClient);
         var plan = await builder.BuildAsync(options, cancellationToken);
-        foreach (var warning in plan.Warnings) Console.WriteLine($"Warning: {warning}");
-        foreach (var change in plan.Dependencies) Console.WriteLine($"{Path.GetRelativePath(solution.DirectoryName!, change.Declaration.Key.Path)}: {change.Declaration.Package}: {change.Declaration.Version} -> {change.NewVersion}{(options.DryRun ? " (dry run)" : "")}");
-        foreach (var change in plan.Projects) Console.WriteLine($"{Path.GetFileName(change.Project)}: PackageVersion {change.OldVersion} -> {change.NewVersion} ({change.Reason}){(options.DryRun ? " (dry run)" : "")}");
+        
+        foreach (var warning in plan.Warnings) { 
+            Console.WriteLine($"Warning: {warning}"); 
+        }
+        
+        foreach (var change in plan.Dependencies) { 
+            Console.WriteLine($"{Path.GetRelativePath(solution.DirectoryName!, change.Declaration.Key.Path)}: {change.Declaration.Package}: {change.Declaration.Version} -> {change.NewVersion}{(options.DryRun ? " (dry run)" : "")}"); 
+        }
+        
+        foreach (var change in plan.Projects) { 
+            Console.WriteLine($"{Path.GetFileName(change.Project)}: PackageVersion {change.OldVersion} -> {change.NewVersion} ({change.Reason}){(options.DryRun ? " (dry run)" : "")}"); 
+        }
+        
         UpdatePlanExecutor.Execute(plan, options.DryRun, cancellationToken);
         var count = plan.Dependencies.Count + plan.Projects.Count;
         Console.WriteLine(options.DryRun ? $"Dry run complete. {count} update(s) proposed." : $"Done. {count} updates applied across {plan.Files.Count} file(s) with 0 error(s).");
+        
         return 0;
-    } catch (OperationCanceledException) { Console.Error.WriteLine("Cancelled."); return 1; }
-    catch (Exception error) { Console.Error.WriteLine($"Error: {error.Message}"); return 1; }
+    } catch (OperationCanceledException) { 
+        Console.Error.WriteLine("Cancelled."); return 1; 
+    }
+    catch (Exception error) { 
+        Console.Error.WriteLine($"Error: {error.Message}"); 
+        
+        return 1; 
+    }
 });
 
 return await rootCommand.Parse(args).InvokeAsync();
