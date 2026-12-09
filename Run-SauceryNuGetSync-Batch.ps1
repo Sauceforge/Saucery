@@ -88,15 +88,15 @@ $Json = ConvertTo-Json -InputObject $Config -Depth 100
 $Utf8 = New-Object System.Text.UTF8Encoding($false)
 $TemporaryBytes = $Utf8.GetBytes($Json + [Environment]::NewLine)
 
-Write-Host '=========================================================='
-Write-Host 'Saucery.NuGet - Discover -> Plan -> Attribute -> Validate -> Apply'
-Write-Host "Solution: $SolutionFile"
-Write-Host "Local project: $ToolProject"
-Write-Host "Dry run: $($DryRun.IsPresent)"
-Write-Host 'Prerelease: stable only'
-Write-Host 'Processing: all opted-in registered and unregistered projects'
-Write-Host 'Version policies: Saucery.Core and Saucery.NuGet patch; five sync policies'
-Write-Host '=========================================================='
+Write-Output '=========================================================='
+Write-Output 'Saucery.NuGet - Discover -> Plan -> Attribute -> Validate -> Apply'
+Write-Output "Solution: $SolutionFile"
+Write-Output "Local project: $ToolProject"
+Write-Output "Dry run: $($DryRun.IsPresent)"
+Write-Output 'Prerelease: stable only'
+Write-Output 'Processing: all opted-in registered and unregistered projects'
+Write-Output 'Version policies: Saucery.Core and Saucery.NuGet patch; five sync policies'
+Write-Output '=========================================================='
 
 $ConfigWriteStarted = $false
 $ConfigWriteCompleted = $false
@@ -106,7 +106,7 @@ try {
     if ($HadConfig) {
         $BackupPath = Join-Path ([System.IO.Path]::GetTempPath()) ('saucery-nuget-config-' + [Guid]::NewGuid().ToString('N') + '.bak')
         [System.IO.File]::WriteAllBytes($BackupPath, $OriginalBytes)
-        Write-Host "Configuration recovery backup: $BackupPath"
+        Write-Output "Configuration recovery backup: $BackupPath"
         $CurrentHash = (Get-FileHash -LiteralPath $ConfigPath -Algorithm SHA256).Hash
         $BackupHash = (Get-FileHash -LiteralPath $BackupPath -Algorithm SHA256).Hash
         if ($CurrentHash -ne $BackupHash) {
@@ -162,7 +162,7 @@ try {
 }
 
 if ($DryRun) {
-    Write-Host 'Batch preview completed. No dependency or project version changes applied.' -ForegroundColor Green
+    Write-Output 'Batch preview completed. No dependency or project version changes applied.' -ForegroundColor Green
 } else {
-    Write-Host 'Batch update completed successfully.' -ForegroundColor Green
+    Write-Output 'Batch update completed successfully.' -ForegroundColor Green
 }

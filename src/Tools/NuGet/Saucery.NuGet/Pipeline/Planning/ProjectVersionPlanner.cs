@@ -16,16 +16,18 @@ public sealed class ProjectVersionPlanner(DiscoveryResult discovery, IReadOnlyDi
     readonly List<ProjectVersionChange> changes = [];
     
     public IReadOnlyList<ProjectVersionChange> Plan() {
-        foreach (var project in discovery.Projects.Where(p => p.Selected).OrderBy(p => p.Path, PathRules.Comparer)) 
+        foreach(var project in discovery.Projects.Where(p => p.Selected).OrderBy(p => p.Path, PathRules.Comparer)) {
             Resolve(project);
+        }
         
         return [.. changes];
     }
     
     static string? Unique(IEnumerable<string?> values, string description) {
         var versions = values.Where(v => !string.IsNullOrWhiteSpace(v)).Distinct(Ids).ToArray();
-        if (versions.Length > 1) 
+        if(versions.Length > 1) {
             throw new InvalidOperationException($"Conflicting versions for {description}: {string.Join(", ", versions)}.");
+        }
         
         return versions.SingleOrDefault();
     }
@@ -33,8 +35,9 @@ public sealed class ProjectVersionPlanner(DiscoveryResult discovery, IReadOnlyDi
     string? Current(ProjectSnapshot p) => PackageVersionBumper.ReadPackageVersion(p.Path);
     
     string? Resolve(ProjectSnapshot project) {
-        if (finalVersions.TryGetValue(project.Path, out var cached)) 
+        if(finalVersions.TryGetValue(project.Path, out var cached)) {
             return cached;
+        }
         
         var oldVersion = Current(project);
         if (!project.Selected || (!project.Policy.BumpOwnVersion && string.IsNullOrWhiteSpace(project.Policy.SyncWith))) 
@@ -109,9 +112,10 @@ public sealed class ProjectVersionPlanner(DiscoveryResult discovery, IReadOnlyDi
             var path = string.IsNullOrWhiteSpace(item.FullPath) 
                 ? PathRules.Resolve(Path.GetDirectoryName(project.Path)!, item.Identity) 
                 : Path.GetFullPath(item.FullPath);
-            
-            if (!seen.Add(path)) 
+
+            if(!seen.Add(path)) {
                 continue;
+            }
 
             if(projects.TryGetValue(path, out var reference)) { 
                 yield return reference; 

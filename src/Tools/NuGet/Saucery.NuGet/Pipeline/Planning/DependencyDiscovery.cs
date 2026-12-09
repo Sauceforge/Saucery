@@ -148,46 +148,74 @@ public sealed class DependencyDiscovery(IProjectEvaluator evaluator) {
             }
             projects.Add(new(path, selected, targets, dependencies, policy));
         }
-        if (options.Projects.Length > 0 && !projects.Any(p => p.Selected)) throw new InvalidOperationException("No opted-in projects matched the requested filters.");
+
+        if (options.Projects.Length > 0 && !projects.Any(p => p.Selected)) { 
+            throw new InvalidOperationException("No opted-in projects matched the requested filters."); 
+        }
+        
         if (options.Batch) {
             foreach (var policy in config.Projects) {
                 var matches = projects.Where(p => PathRules.Matches(p.Path, policy.Project)).ToArray();
-                if (matches.Length != 1 || !CsprojUpdater.IsOptedIn(matches[0].Path)) throw new InvalidOperationException($"Batch policy must match exactly one opted-in project: {policy.Project}.");
+
+                if (matches.Length != 1 || !CsprojUpdater.IsOptedIn(matches[0].Path)) { 
+                    throw new InvalidOperationException($"Batch policy must match exactly one opted-in project: {policy.Project}."); 
+                }
             }
         }
+
         return new(root, workspace, config, declarations, projects, warnings, inputs);
     }
+
     static SourceKey? FindSource(Dictionary<string, VersionDeclaration[]> byFile, string file, string package, string version, bool central) {
-        if (string.IsNullOrWhiteSpace(file) || !byFile.TryGetValue(Path.GetFullPath(file), out var candidates)) return null;
+        if (string.IsNullOrWhiteSpace(file) || !byFile.TryGetValue(Path.GetFullPath(file), out var candidates)) { 
+            return null; 
+        }
+        
         var matches = candidates.Where(x => x.Central == central && Ids.Equals(x.Package, package) && XmlWorkspace.Equal(x.Version, version)).ToArray();
+        
         return matches.Length == 1 ? matches[0].Key : null;
     }
     static void WarnUnsupported(XDocument doc, string path, string element, List<string> warnings) {
         foreach (var e in doc.Descendants().Where(e => e.Name.LocalName == element && e.Parent?.Name.LocalName == "ItemGroup")) {
             var id = XmlWorkspace.Identity(e); var version = XmlWorkspace.Field(e, "Version");
-            if (id != null && !XmlWorkspace.LiteralVersion(version)) warnings.Add($"Skipped nonliteral or missing version for {id} in {path}.");
+            
+            if (id != null && !XmlWorkspace.LiteralVersion(version)) { 
+                warnings.Add($"Skipped nonliteral or missing version for {id} in {path}."); 
+            }
         }
     }
     static ToolConfiguration LoadConfig(string root, bool batch, List<string> warnings) {
         var path = ConfigPath(root);
         if (!File.Exists(path)) {
-            if (batch) throw new InvalidOperationException("--batch requires saucery-nuget.json next to the solution (use an empty projects array for dependencies-only mode).");
+            if (batch) { 
+                throw new InvalidOperationException("--batch requires saucery-nuget.json next to the solution (use an empty projects array for dependencies-only mode)."); 
+            }
+            
             return new();
         }
+        
         try {
             var jsonOptions = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
             jsonOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
             var config = JsonSerializer.Deserialize<ToolConfiguration>(File.ReadAllText(path), jsonOptions) ?? throw new JsonException("Empty configuration.");
-            if (config.ExcludePackages == null || config.Projects == null || config.Projects.Any(p => p == null || string.IsNullOrWhiteSpace(p.Project))) throw new JsonException("Invalid project or exclusion configuration.");
+            
+            if (config.ExcludePackages == null || config.Projects == null || config.Projects.Any(p => p == null || string.IsNullOrWhiteSpace(p.Project))) { 
+                throw new JsonException("Invalid project or exclusion configuration."); 
+            }
+            
             return config;
         } catch (JsonException ex) {
-            if (batch) throw new InvalidOperationException($"Invalid batch configuration: {ex.Message}", ex);
+            if (batch) { 
+                throw new InvalidOperationException($"Invalid batch configuration: {ex.Message}", ex); 
+            }
+            
             warnings.Add($"Ignoring invalid global configuration: {ex.Message}"); return new();
         }
     }
     static string ConfigPath(string root) {
         var documented = Path.Combine(root, "saucery-nuget.json");
         var legacy = Path.Combine(root, "saucery.nuget.json");
+        
         if (File.Exists(documented) && File.Exists(legacy)) { 
             throw new InvalidOperationException("Both configuration filenames exist; merge them into one file before running."); 
         }
@@ -198,15 +226,17 @@ public sealed class DependencyDiscovery(IProjectEvaluator evaluator) {
         var directories = new Stack<string>(); directories.Push(root);
         while (directories.TryPop(out var directory)) {
             foreach(var file in Directory.EnumerateFiles(directory)) {
-                if((File.GetAttributes(file) & FileAttributes.ReparsePoint) == 0)
+                if((File.GetAttributes(file) & FileAttributes.ReparsePoint) == 0) {
                     yield return Path.GetFullPath(file);
+                }
             }
 
             foreach (var child in Directory.EnumerateDirectories(directory)) {
                 var name = Path.GetFileName(child);
-                
-                if (name.StartsWith('.') || new[] { "bin", "obj", "node_modules", "TestResults", "artifacts", "packages" }.Contains(name, Ids) || (File.GetAttributes(child) & FileAttributes.ReparsePoint) != 0) 
+
+                if(name.StartsWith('.') || new[] { "bin", "obj", "node_modules", "TestResults", "artifacts", "packages" }.Contains(name, Ids) || (File.GetAttributes(child) & FileAttributes.ReparsePoint) != 0) {
                     continue;
+                }
                 
                 directories.Push(child);
             }

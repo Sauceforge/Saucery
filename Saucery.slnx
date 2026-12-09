@@ -26,6 +26,7 @@
     <File Path="Directory.Build.props" />
     <File Path="Directory.Packages.props" />
     <File Path="README.md" />
+    <File Path="Run-SauceryNuGetSync-Batch.ps1" />
     <File Path="Run-SauceryNuGetSync.ps1" />
     <File Path=".github/workflows/saucery-nuget-pipeline.yml" />
     <File Path=".github/workflows/saucery-nuget-sync-and-commit-batch.yml" />
