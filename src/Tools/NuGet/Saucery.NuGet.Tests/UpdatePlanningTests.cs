@@ -23,7 +23,7 @@ public sealed class UpdatePlanningTests {
         Assert.Equal("4.10.35", plan.Projects.Single(x => x.Project == a).NewVersion);
         Assert.Equal(1, source.Calls["NuGet.Versioning"]);
         Assert.Equal("8.0.0", repo.ReadVersion("Directory.Packages.props", "NuGet.Versioning"));
-        UpdatePlanExecutor.Execute(plan);
+        UpdatePlanExecutor.Execute(plan, ct: TestContext.Current.CancellationToken);
         Assert.Equal("8.0.1", repo.ReadVersion("Directory.Packages.props", "NuGet.Versioning"));
         Assert.Equal("1.0.22", repo.Own(b));
     }
@@ -35,7 +35,7 @@ public sealed class UpdatePlanningTests {
         repo.Edit(p, d => { var tf = d.Descendants("TargetFramework").Single(); tf.Name = "TargetFrameworks"; tf.Value = "net10.0;net11.0"; });
         repo.Configure(new ProjectVersionPolicy("Tool", true));
         var plan = await repo.Plan(new PlanningFakeVersions().Add("A", "1.1.0").Add("B", "2.1.0"));
-        Assert.Single(plan.Projects); Assert.Equal("1.0.1", plan.Projects[0].NewVersion);
+        var item = Assert.Single(plan.Projects); Assert.Equal("1.0.1", item.NewVersion);
     }
     [Fact]
     public async Task SeparateCentralFilesDoNotCrossAttributeIdenticalPackageIds() {
@@ -101,7 +101,7 @@ public sealed class UpdatePlanningTests {
         repo.Central("", ("A", "1.0.0")); var p = repo.Project("Tool", "1.0.0", "A"); repo.Configure(new ProjectVersionPolicy("Tool", true));
         var original = File.ReadAllBytes(p);
         var plan = await repo.Plan(new PlanningFakeVersions().Add("A", "1.1.0"));
-        UpdatePlanExecutor.Execute(plan, true);
+        UpdatePlanExecutor.Execute(plan, true, TestContext.Current.CancellationToken);
         Assert.Equal(original, File.ReadAllBytes(p)); Assert.Equal("1.0.0", repo.ReadVersion("Directory.Packages.props", "A"));
     }
     [Fact]
@@ -110,7 +110,7 @@ public sealed class UpdatePlanningTests {
         repo.Central("", ("A", "1.0.0")); var p = repo.Project("Tool", "1.0.0", "A"); repo.Configure(new ProjectVersionPolicy("Tool", true));
         var plan = await repo.Plan(new PlanningFakeVersions().Add("A", "1.1.0"));
         File.AppendAllText(p, "\n<!-- concurrent edit -->");
-        Assert.Throws<InvalidOperationException>(() => UpdatePlanExecutor.Execute(plan));
+        Assert.Throws<InvalidOperationException>(() => UpdatePlanExecutor.Execute(plan, ct: TestContext.Current.CancellationToken));
         Assert.Equal("1.0.0", repo.ReadVersion("Directory.Packages.props", "A"));
     }
     [Fact]
@@ -118,7 +118,7 @@ public sealed class UpdatePlanningTests {
         using var repo = new PlanningTestRepository();
         repo.Central("", ("A", "1.0.0")); var p = repo.Project("Tool", "1.0.0", "A"); repo.Configure(new ProjectVersionPolicy("Tool", true));
         var source = new PlanningFakeVersions().Add("A", "1.0.0", "1.1.0");
-        UpdatePlanExecutor.Execute(await repo.Plan(source));
+        UpdatePlanExecutor.Execute(await repo.Plan(source), ct: TestContext.Current.CancellationToken);
         var again = await repo.Plan(source);
         Assert.Empty(again.Files); Assert.Equal("1.0.1", repo.Own(p));
     }
@@ -234,7 +234,7 @@ public sealed class UpdatePlanningTests {
         repo.Configure(new ProjectVersionPolicy("Tool", true));
         var plan = await repo.Plan(new PlanningFakeVersions().Add("A", "2.0.0"));
         File.AppendAllText(untouched, "<!-- changed -->");
-        Assert.Throws<InvalidOperationException>(() => UpdatePlanExecutor.Execute(plan));
+        Assert.Throws<InvalidOperationException>(() => UpdatePlanExecutor.Execute(plan, ct: TestContext.Current.CancellationToken));
         Assert.Equal("1.0.0", repo.ReadVersion("Directory.Packages.props", "A"));
     }
     [Fact]
@@ -294,7 +294,7 @@ public sealed class UpdatePlanningTests {
         repo.Configure(new ProjectVersionPolicy("Tool", false, "A"));
         var plan = await repo.Plan(new PlanningFakeVersions().Add("A", "1.1.0"));
         Assert.Equal("1.1.0", Assert.Single(plan.Projects).NewVersion);
-        UpdatePlanExecutor.Execute(plan);
+        UpdatePlanExecutor.Execute(plan, ct: TestContext.Current.CancellationToken);
         Assert.Equal("1.1.0", repo.Own(p));
     }
 }
