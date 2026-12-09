@@ -28,6 +28,7 @@
     <File Path="README.md" />
     <File Path="Run-SauceryNuGetSync.ps1" />
     <File Path=".github/workflows/saucery-nuget-pipeline.yml" />
+    <File Path=".github/workflows/saucery-nuget-sync-and-commit-batch.yml" />
     <File Path=".github/workflows/saucery-nuget-sync-and-commit.yml" />
     <File Path=".github/workflows/tunit-pipeline-diagnostic.yml" />
     <File Path=".github/workflows/tunit-pipeline-external.yml" />

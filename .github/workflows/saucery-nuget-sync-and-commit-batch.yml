@@ -1,0 +1,155 @@
+name: Saucery NuGet Sync & Commit Batch
+
+on:
+  workflow_dispatch: {}
+#  schedule:
+#    - cron: "0 0,6,12,18 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: saucery-nuget-sync-and-commit
+  cancel-in-progress: false
+
+env:
+  BUILD_CONFIGURATION: Release
+  SOLUTION_FILE: Saucery.slnx
+  SAUCERY_NUGET_VERSION: '1.0.22'
+
+jobs:
+  run-saucery-nuget-and-commit:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            11.0.x
+
+      - name: Restore solution
+        run: dotnet restore "$SOLUTION_FILE"
+
+      - name: Install specified Saucery.NuGet global tool
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet tool install --global Saucery.NuGet --version "$SAUCERY_NUGET_VERSION"
+
+      - name: Add .NET global tools to PATH
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
+
+      - name: Verify Saucery.NuGet installation and batch support
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet tool list --global
+          tool="$HOME/.dotnet/tools/saucery-nuget"
+          help_output="$("$tool" --help)"
+          printf '%s\n' "$help_output"
+          if ! grep -q -- '--batch' <<< "$help_output"; then
+            echo "::error::Saucery.NuGet $SAUCERY_NUGET_VERSION does not support --batch."
+            exit 1
+          fi
+
+      - name: Run Saucery.NuGet batch
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import os
+          import subprocess
+          from pathlib import Path
+
+          solution = Path(os.environ['SOLUTION_FILE']).resolve(strict=True)
+          tool = Path.home() / '.dotnet' / 'tools' / 'saucery-nuget'
+          canonical = solution.parent / 'saucery.nuget.json'
+          alternate = solution.parent / 'saucery-nuget.json'
+
+          if canonical.exists() and alternate.exists():
+              raise SystemExit('Both configuration filenames exist. Merge them before running.')
+
+          config_path = alternate if alternate.exists() else canonical
+          original = config_path.read_bytes() if config_path.exists() else None
+          config = json.loads(original.decode('utf-8-sig')) if original is not None else {}
+          if not isinstance(config, dict):
+              raise SystemExit(f'Expected a JSON object in {config_path}')
+          config.setdefault('excludePackages', [])
+          if not isinstance(config['excludePackages'], list) or not all(
+              isinstance(package, str) for package in config['excludePackages']
+          ):
+              raise SystemExit(f'excludePackages must be an array of strings in {config_path}')
+
+          # One policy per versioned project. All other opted-in projects
+          # receive dependency updates only, including unregistered templates.
+          config['scanUnregistered'] = True
+          config['projects'] = [
+              {'project': 'Saucery.Core', 'bumpOwnVersion': True, 'versionSegment': 'patch'},
+              {'project': 'Saucery.TUnit', 'syncWith': 'TUnit'},
+              {'project': 'Saucery.XUnit3', 'syncWith': 'xunit.v3'},
+              {'project': 'Saucery.XUnit', 'syncWith': 'Saucery.Core'},
+              {'project': 'Saucery', 'syncWith': 'NUnit'},
+              {'project': 'Saucery.Playwright.NUnit', 'syncWith': 'Saucery.Core'},
+              {'project': 'Saucery.NuGet', 'bumpOwnVersion': True, 'versionSegment': 'patch'},
+          ]
+          temporary = (json.dumps(config, indent=2) + '\n').encode('utf-8')
+
+          print('Discover -> Plan -> Attribute -> Validate -> Apply', flush=True)
+          print(f'Installed tool version: {os.environ["SAUCERY_NUGET_VERSION"]}', flush=True)
+          print(f'Solution: {solution}', flush=True)
+          print('Processing all opted-in registered and unregistered projects.', flush=True)
+          try:
+              config_path.write_bytes(temporary)
+              # Exactly one dependency-update invocation; stable releases only.
+              subprocess.run(
+                  [str(tool), '--solution', str(solution), '--batch'],
+                  cwd=solution.parent,
+                  check=True,
+              )
+          finally:
+              # Do not commit temporary batch configuration changes.
+              if original is None:
+                  config_path.unlink(missing_ok=True)
+              else:
+                  config_path.write_bytes(original)
+          PY
+
+      - name: Commit and push if there are changes
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          git config user.name "agray"
+          git config user.email "agray@users.noreply.github.com"
+          export GIT_AUTHOR_NAME="agray"
+          export GIT_AUTHOR_EMAIL="agray@users.noreply.github.com"
+          export GIT_COMMITTER_NAME="agray"
+          export GIT_COMMITTER_EMAIL="agray@users.noreply.github.com"
+
+          git add -A
+
+          if git diff --cached --quiet; then
+            echo "No changes detected after running saucery-nuget"
+            exit 0
+          fi
+
+          git commit -m "Automated NuGet package sync"
+          git pull --rebase origin master
+
+          echo "Pushing changes with GITHUB_TOKEN..."
+          git push origin HEAD:master
+
+          echo "Changes committed and pushed to master."
