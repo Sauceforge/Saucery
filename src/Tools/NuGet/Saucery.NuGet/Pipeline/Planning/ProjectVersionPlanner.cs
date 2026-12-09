@@ -75,23 +75,27 @@ public sealed class ProjectVersionPlanner(DiscoveryResult discovery, IReadOnlyDi
 
                 // Retain legacy central sync fallback when no direct reference matches.
                 var resolved = Unique(candidates, $"{project.Path} sync-with {sync}");
-                if (resolved == null) 
+                if(resolved == null) {
                     discovery.Warnings.Add($"Cannot resolve sync-with '{sync}' for {project.Path}; version unchanged.");
-                else if (!XmlWorkspace.LiteralVersion(resolved)) 
+                } else if(!XmlWorkspace.LiteralVersion(resolved)) {
                     discovery.Warnings.Add($"Cannot synchronise to nonliteral version '{resolved}' for {project.Path}.");
-                else { 
-                    next = resolved; reason = $"sync with {sync}"; 
+                } else {
+                    next = resolved; reason = $"sync with {sync}";
                 }
             } else if (project.Policy.BumpOwnVersion) {
                 bool changed = impact.ContainsKey(project.Path);
-                if (changed && oldVersion != null) { next = PackageVersionBumper.IncrementVersion(oldVersion, project.Policy.VersionSegment); reason = "effective dependencies changed"; }
+                if (changed && oldVersion != null) { 
+                    next = PackageVersionBumper.IncrementVersion(oldVersion, project.Policy.VersionSegment); reason = "effective dependencies changed"; 
+                }
             }
             if (!Ids.Equals(oldVersion, next)) {
-                if (oldVersion != null && project.Targets.Any(t => !string.IsNullOrWhiteSpace(t.PackageVersion) && !Ids.Equals(t.PackageVersion, oldVersion)))
-                    throw new InvalidOperationException($"Evaluated PackageVersion differs from explicit project value in {project.Path}; refusing ambiguous write.");
-                
-                if (next == null || (oldVersion != null && discovery.Workspace.FindOwnVersion(project.Path, oldVersion) == null))
+                if (oldVersion != null && project.Targets.Any(t => !string.IsNullOrWhiteSpace(t.PackageVersion) && !Ids.Equals(t.PackageVersion, oldVersion))) { 
+                    throw new InvalidOperationException($"Evaluated PackageVersion differs from explicit project value in {project.Path}; refusing ambiguous write."); 
+                }
+
+                if(next == null || (oldVersion != null && discovery.Workspace.FindOwnVersion(project.Path, oldVersion) == null)) {
                     throw new InvalidOperationException($"Cannot safely change own PackageVersion in {project.Path}; define one unconditional literal property.");
+                }
                 
                 changes.Add(new(project.Path, oldVersion ?? "", next, reason));
             }

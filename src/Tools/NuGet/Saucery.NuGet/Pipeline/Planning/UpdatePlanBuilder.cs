@@ -1,5 +1,3 @@
-using NuGet.Versioning;
-
 namespace Saucery.NuGet.Pipeline.Planning;
 
 using Saucery.NuGet.Core;

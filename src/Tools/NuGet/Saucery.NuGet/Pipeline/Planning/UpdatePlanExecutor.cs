@@ -3,8 +3,6 @@ using NuGet.Versioning;
 
 namespace Saucery.NuGet.Pipeline.Planning;
 
-using Saucery.NuGet.Core;
-
 public static class UpdatePlanExecutor {
     public static void Validate(UpdatePlan plan) {
         if (plan.Dependencies.Select(c => c.Declaration.Key).Distinct().Count() != plan.Dependencies.Count) throw new InvalidOperationException("Duplicate dependency changes.");

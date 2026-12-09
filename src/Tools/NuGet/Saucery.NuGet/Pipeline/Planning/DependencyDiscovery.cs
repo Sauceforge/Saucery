@@ -1,20 +1,29 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 namespace Saucery.NuGet.Pipeline.Planning;
 
 using Saucery.NuGet.Core;
 
-public sealed record DiscoveryResult(string Root, XmlWorkspace Workspace, ToolConfiguration Configuration,
-    IReadOnlyList<VersionDeclaration> Declarations, IReadOnlyList<ProjectSnapshot> Projects, List<string> Warnings, IReadOnlyList<InputFile> Inputs);
+public sealed record DiscoveryResult(string Root, 
+                                     XmlWorkspace Workspace, 
+                                     ToolConfiguration Configuration,
+                                     IReadOnlyList<VersionDeclaration> Declarations, 
+                                     IReadOnlyList<ProjectSnapshot> Projects, 
+                                     List<string> Warnings, 
+                                     IReadOnlyList<InputFile> Inputs);
 
 public sealed class DependencyDiscovery(IProjectEvaluator evaluator) {
     static readonly StringComparer Ids = StringComparer.OrdinalIgnoreCase;
+    
     public async Task<DiscoveryResult> DiscoverAsync(UpdateOptions options, CancellationToken ct) {
         var solution = Path.GetFullPath(options.Solution);
-        if (!File.Exists(solution)) throw new FileNotFoundException("Solution not found.", solution);
+        
+        if (!File.Exists(solution)) { 
+            throw new FileNotFoundException("Solution not found.", solution); 
+        }
+        
         var root = Path.GetDirectoryName(solution)!;
         List<string> warnings = [];
         var allFiles = EnumerateFiles(root).ToArray();
@@ -33,57 +42,108 @@ public sealed class DependencyDiscovery(IProjectEvaluator evaluator) {
         var orphanSet = orphans.ToHashSet(PathRules.Comparer);
         var workspace = new XmlWorkspace();
         List<VersionDeclaration> declarations = [];
+        
         foreach (var file in allFiles.Where(f => Path.GetFileName(f).Equals("Directory.Packages.props", StringComparison.OrdinalIgnoreCase))) {
             var doc = workspace.Read(file);
             declarations.AddRange(workspace.Declarations(file, true));
             WarnUnsupported(doc, file, "PackageVersion", warnings);
         }
+        
         // Read source files first so dependency declarations and versions refer to a single snapshot.
         foreach (var path in paths) {
             ct.ThrowIfCancellationRequested();
-            if (!PathRules.IsWithin(root, path)) throw new InvalidOperationException($"Project outside solution root is not supported: {path}");
-            if (!File.Exists(path)) throw new FileNotFoundException("Solution project is missing.", path);
-            for (var cursor = path; !PathRules.Comparer.Equals(cursor, root); cursor = Path.GetDirectoryName(cursor)!)
-                if ((File.GetAttributes(cursor) & FileAttributes.ReparsePoint) != 0) throw new InvalidOperationException($"Refusing symbolic link in project path: {cursor}");
+            
+            if (!PathRules.IsWithin(root, path)) { 
+                throw new InvalidOperationException($"Project outside solution root is not supported: {path}"); 
+            }
+            
+            if (!File.Exists(path)) { 
+                throw new FileNotFoundException("Solution project is missing.", path); 
+            }
+            
+            for (var cursor = path; !PathRules.Comparer.Equals(cursor, root); cursor = Path.GetDirectoryName(cursor)!) {
+                if((File.GetAttributes(cursor) & FileAttributes.ReparsePoint) != 0) {
+                    throw new InvalidOperationException($"Refusing symbolic link in project path: {cursor}");
+                }
+            }
+
             workspace.Read(path);
             declarations.AddRange(workspace.Declarations(path, false));
         }
+        
         var byFile = declarations.GroupBy(d => d.Key.Path, PathRules.Comparer).ToDictionary(g => g.Key, g => g.ToArray(), PathRules.Comparer);
         List<ProjectSnapshot> projects = [];
+        
         foreach (var path in paths) {
             ct.ThrowIfCancellationRequested();
             var targets = await evaluator.EvaluateAsync(path, ct);
             var optedIn = CsprojUpdater.IsOptedIn(path);
             bool selected = optedIn && (!legacyOrphansOnly || orphanSet.Contains(path)) && (options.Projects.Length == 0 || options.Projects.Any(p => PathRules.Matches(path, p))) && !options.ExcludeProjects.Any(x => PathRules.Matches(path, x));
-            var policies = options.Batch ? config.Projects.Where(p => PathRules.Matches(path, p.Project)).ToArray() : [];
-            if (policies.Length > 1) throw new InvalidOperationException($"Multiple batch policies match {path}.");
+
+            var policies = options.Batch 
+                ? config.Projects.Where(p => PathRules.Matches(path, p.Project)).ToArray() 
+                : [];
+            
+            if (policies.Length > 1) { 
+                throw new InvalidOperationException($"Multiple batch policies match {path}."); 
+            }
+            
             var policy = policies.SingleOrDefault() ?? new ProjectVersionPolicy(path, !options.Batch && options.BumpOwnVersion, options.Batch ? null : options.SyncWith, options.VersionSegment);
             List<DependencySnapshot> dependencies = [];
+            
             foreach (var target in targets) {
                 foreach (var item in target.Packages) {
-                    if (string.IsNullOrWhiteSpace(item.Identity)) continue;
+                    if (string.IsNullOrWhiteSpace(item.Identity)) { 
+                        continue; 
+                    }
+                    
                     bool central = target.Central && string.IsNullOrWhiteSpace(item.VersionOverride);
                     var effective = item;
+                    
                     if (central) {
                         var matches = target.CentralVersions.Where(x => Ids.Equals(x.Identity, item.Identity)).ToArray();
-                        if (matches.Length > 1) throw new InvalidOperationException($"Duplicate evaluated central version for {item.Identity} in {path} ({target.Framework}).");
-                        if (matches.Length == 0) {
-                            if (selected) warnings.Add($"No central declaration for {item.Identity} in {path} ({target.Framework}).");
+                        
+                        if (matches.Length > 1) { 
+                            throw new InvalidOperationException($"Duplicate evaluated central version for {item.Identity} in {path} ({target.Framework})."); 
+                        }
+
+                        if (matches.Length == 0) {    
+                            if (selected) { 
+                                warnings.Add($"No central declaration for {item.Identity} in {path} ({target.Framework})."); 
+                            }
+
                             continue;
                         }
                         effective = matches[0];
                     }
-                    var version = central ? effective.Version : !string.IsNullOrWhiteSpace(item.VersionOverride) ? item.VersionOverride : item.Version;
-                    if (string.IsNullOrWhiteSpace(version)) continue;
+
+                    var version = central 
+                        ? effective.Version 
+                        : !string.IsNullOrWhiteSpace(item.VersionOverride) 
+                            ? item.VersionOverride 
+                            : item.Version;
+                    
+                    if (string.IsNullOrWhiteSpace(version)) { 
+                        continue; 
+                    }
+                    
                     var source = FindSource(byFile, effective.DefiningFile, item.Identity, version, central);
                     var behind = XmlWorkspace.Behind(item.VersionsBehind);
+                    
                     // Preserve the original per-project XML override when MSBuild metadata was not returned.
                     if (behind == null && central) {
                         var matching = workspace.Read(path).Descendants().Where(e => e.Name.LocalName == "PackageReference" && Ids.Equals(XmlWorkspace.Identity(e), item.Identity)).ToArray();
-                        if (matching.Length == 1) behind = XmlWorkspace.Behind(XmlWorkspace.Field(matching[0], "VersionsBehind"));
+                        
+                        if (matching.Length == 1) { 
+                            behind = XmlWorkspace.Behind(XmlWorkspace.Field(matching[0], "VersionsBehind")); 
+                        }
                     }
+
                     dependencies.Add(new(path, target.Framework, item.Identity, version, source, central, behind));
-                    if (selected && source == null) warnings.Add($"Cannot safely locate a literal source for {item.Identity} {version} in {path} ({target.Framework}); not directly editable.");
+                    
+                    if (selected && source == null) { 
+                        warnings.Add($"Cannot safely locate a literal source for {item.Identity} {version} in {path} ({target.Framework}); not directly editable."); 
+                    }
                 }
             }
             projects.Add(new(path, selected, targets, dependencies, policy));
@@ -128,17 +188,26 @@ public sealed class DependencyDiscovery(IProjectEvaluator evaluator) {
     static string ConfigPath(string root) {
         var documented = Path.Combine(root, "saucery-nuget.json");
         var legacy = Path.Combine(root, "saucery.nuget.json");
-        if (File.Exists(documented) && File.Exists(legacy)) throw new InvalidOperationException("Both configuration filenames exist; merge them into one file before running.");
+        if (File.Exists(documented) && File.Exists(legacy)) { 
+            throw new InvalidOperationException("Both configuration filenames exist; merge them into one file before running."); 
+        }
+        
         return File.Exists(legacy) ? legacy : documented;
     }
     static IEnumerable<string> EnumerateFiles(string root) {
         var directories = new Stack<string>(); directories.Push(root);
         while (directories.TryPop(out var directory)) {
-            foreach (var file in Directory.EnumerateFiles(directory))
-                if ((File.GetAttributes(file) & FileAttributes.ReparsePoint) == 0) yield return Path.GetFullPath(file);
+            foreach(var file in Directory.EnumerateFiles(directory)) {
+                if((File.GetAttributes(file) & FileAttributes.ReparsePoint) == 0)
+                    yield return Path.GetFullPath(file);
+            }
+
             foreach (var child in Directory.EnumerateDirectories(directory)) {
                 var name = Path.GetFileName(child);
-                if (name.StartsWith('.') || new[] { "bin", "obj", "node_modules", "TestResults", "artifacts", "packages" }.Contains(name, Ids) || (File.GetAttributes(child) & FileAttributes.ReparsePoint) != 0) continue;
+                
+                if (name.StartsWith('.') || new[] { "bin", "obj", "node_modules", "TestResults", "artifacts", "packages" }.Contains(name, Ids) || (File.GetAttributes(child) & FileAttributes.ReparsePoint) != 0) 
+                    continue;
+                
                 directories.Push(child);
             }
         }

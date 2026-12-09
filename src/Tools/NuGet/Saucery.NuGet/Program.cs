@@ -1,7 +1,6 @@
 ﻿using System.CommandLine;
 using Saucery.NuGet;
 using Saucery.NuGet.Core;
-using Saucery.NuGet.Models;
 using Saucery.NuGet.Pipeline.Planning;
 
 var solutionOption = new Option<FileInfo>(

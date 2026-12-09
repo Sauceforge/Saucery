@@ -1,5 +1,4 @@
-﻿using Saucery.NuGet;
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
 using System.Xml;
 
 namespace Saucery.NuGet.Pipeline;
@@ -48,10 +47,7 @@ public static class SolutionScanner {
         ArgumentNullException.ThrowIfNull(projectPaths);
         ArgumentNullException.ThrowIfNull(isOptedIn);
 
-        return
-        [
-            .. projectPaths.Where(isOptedIn)
-        ];
+        return [.. projectPaths.Where(isOptedIn)];
     }
 
     /// <summary>
