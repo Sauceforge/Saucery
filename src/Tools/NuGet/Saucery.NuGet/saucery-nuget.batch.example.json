@@ -1,0 +1,13 @@
+{
+  "excludePackages": [],
+  "scanUnregistered": true,
+  "projects": [
+    { "project": "Saucery.Core", "bumpOwnVersion": true, "versionSegment": "patch" },
+    { "project": "Saucery.TUnit", "syncWith": "TUnit" },
+    { "project": "Saucery.XUnit3", "syncWith": "xunit.v3" },
+    { "project": "Saucery.XUnit", "syncWith": "Saucery.Core" },
+    { "project": "Saucery", "syncWith": "NUnit" },
+    { "project": "Saucery.Playwright.NUnit", "syncWith": "Saucery.Core" },
+    { "project": "Saucery.NuGet", "bumpOwnVersion": true, "versionSegment": "patch" }
+  ]
+}

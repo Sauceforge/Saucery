@@ -518,7 +518,7 @@ Command-line exclusions also apply when processing `Directory.Packages.props`.
 Create:
 
 ```text
-saucery-nuget.json
+saucery.nuget.json
 ```
 
 in the same directory as the solution file.
@@ -780,7 +780,7 @@ Given:
 MyRepository/
 ├── MySolution.sln
 ├── Directory.Packages.props
-├── saucery-nuget.json
+├── saucery.nuget.json
 ├── src/
 │   ├── MyLibrary/
 │   │   └── MyLibrary.csproj
@@ -886,7 +886,7 @@ https://github.com/Sauceforge/Saucery/blob/master/.github/workflows/saucery-nuge
    ```
 
 4. Removes projects listed in `--exclude-projects`.
-5. Loads `saucery-nuget.json` from the solution directory, when present.
+5. Loads `saucery.nuget.json` from the solution directory, when present.
 6. Merges solution-level exclusions with `--exclude-packages`.
 7. Reads project-specific `SauceryNuGetExcludePackage` entries.
 8. Finds `PackageReference` entries.
@@ -904,7 +904,7 @@ https://github.com/Sauceforge/Saucery/blob/master/.github/workflows/saucery-nuge
 2. Skips `bin` and `obj` directories.
 3. Loads global exclusions from:
    - `--exclude-packages`;
-   - `saucery-nuget.json`.
+   - `saucery.nuget.json`.
 4. Reads file-specific `SauceryNuGetExcludePackage` entries.
 5. Merges the exclusion sources into the effective exclusion list for the file.
 6. Finds every `PackageVersion` entry.
@@ -937,3 +937,50 @@ https://github.com/Sauceforge/Saucery
 Copyright © 2024 Andrew Gray.
 
 All rights reserved.
+
+## Transactional planning and batch mode (1.0.22)
+
+The CLI now uses Discover → Plan → Attribute → Validate → Apply. Existing public
+updater/scanner APIs remain available. The CLI evaluates each project's target
+frameworks with `dotnet msbuild` (SDK required; no build or restore is requested),
+identifies literal version declarations, resolves the next eligible release once
+per declaration and calculates all selected project version policies before any
+source writes. A plan can be previewed using `--dry-run`. Apply checks source
+snapshots, stages replacements and attempts rollback if a later write fails.
+This is not a crash-proof multi-file filesystem transaction.
+
+For repositories with CPM, use a single invocation with `--batch` rather than
+successive `--project` invocations: a central declaration may affect many projects.
+Copy the example `saucery-nuget.batch.example.json` into the solution directory as
+`saucery-nuget.json` (merge existing exclusions and other settings; do not replace
+them blindly). The legacy spelling `saucery.nuget.json` is also supported; use
+only one filename. `projects` specifies project selectors and version policies;
+other opted-in projects receive dependency-only updates. Verify selectors against
+the actual solution before enabling batch. A sync policy takes precedence over
+a bump policy even when no new sync value is available. A project is bumped at
+most once per batch for direct dependency changes. The CLI options for prerelease,
+versions-behind, exclusions and dry-run are still supported. `--batch` cannot be
+combined with `--project`, `--sync-with` or `--bump-own-version`.
+
+```powershell
+dotnet run --project Saucery.NuGet/Saucery.NuGet.csproj -f net11.0 -- --solution Saucery.slnx --batch --dry-run
+```
+
+Once the plan is reviewed, omit `--dry-run` to apply it. A filtered legacy run
+restricts central updates to declarations consumed by selected projects; a shared
+central version can still change the effective dependencies of unselected projects.
+The CLI warns about that situation, but only batch mode with all relevant policies
+prevents lost bumps across separate invocations. Previously missed version bumps
+are not reconstructed from repository history. The legacy `--scan-unregistered`
+invocation retains its existing orphan-only selection when orphans exist; batch
+mode includes both registered and unregistered projects when scanning is enabled.
+
+The planner edits literal versions in project files and discovered
+`Directory.Packages.props` files, including version overrides and child-element
+metadata. Ambiguous source matches or unsupported inherited/property expressions
+are not rewritten speculatively. It warns or stops if it cannot safely attribute
+an update. It does not restore packages, solve compatibility or certify builds;
+run your normal build/test pipeline before committing. Central package updates
+remain shared; if a consumer excludes a central package, the planner conservatively
+protects that declaration for all consumers. An excluded project does not receive
+an own-version bump, but can still consume shared central changes.
