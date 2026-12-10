@@ -1,8 +1,5 @@
-using System.Text.Json;
 using System.Xml.Linq;
-using NuGet.Versioning;
 using Saucery.NuGet.Pipeline.Planning;
-using Saucery.NuGet.Core;
 
 namespace Saucery.NuGet.Tests;
 
@@ -78,6 +75,19 @@ public sealed class UpdatePlanningTests {
         var plan = await repo.Plan(new PlanningFakeVersions().Add("A", "1.1.0"));
         Assert.Equal("1.0.1", plan.Projects.Single(p => p.Project == downstream).NewVersion);
         Assert.Equal("1.0.1", plan.Projects.Single(p => p.Project == upstream).NewVersion);
+    }
+    [Fact]
+    public async Task SyncPrefersReferencedProjectOverStaleCentralEntryForSameId() {
+        using var repo = new PlanningTestRepository();
+        // ZCore is also listed centrally (as for a project consuming the published package).
+        repo.Central("", ("A", "1.0.0"), ("ZCore", "1.0.0"));
+        var downstream = repo.Project("AAdapter", "1.0.0");
+        var upstream = repo.Project("ZCore", "1.0.0", "A");
+        repo.Edit(downstream, d => d.Root!.Add(new XElement("ItemGroup", new XElement("ProjectReference", new XAttribute("Include", "../ZCore/ZCore.csproj")))));
+        repo.Configure(new ProjectVersionPolicy("AAdapter", false, "ZCore"), new ProjectVersionPolicy("ZCore", true));
+        var plan = await repo.Plan(new PlanningFakeVersions().Add("A", "1.1.0"));
+        Assert.Equal("1.0.1", plan.Projects.Single(p => p.Project == upstream).NewVersion);
+        Assert.Equal("1.0.1", plan.Projects.Single(p => p.Project == downstream).NewVersion);
     }
     [Fact]
     public async Task SyncUsesExistingVersionWhenNoUpgradeAvailable() {

@@ -1,6 +1,6 @@
 namespace Saucery.NuGet.Pipeline.Planning;
 
-using Saucery.NuGet.Core;
+using Core;
 
 public sealed class ProjectVersionPlanner(DiscoveryResult discovery, IReadOnlyDictionary<SourceKey, string> updated,
     IReadOnlyDictionary<string, string[]> impact) {
@@ -67,17 +67,21 @@ public sealed class ProjectVersionPlanner(DiscoveryResult discovery, IReadOnlyDi
                             candidates.Add(Resolve(reference)!);
                         }
                     }
-               
+                }
+
+                // Legacy central sync fallback, only when neither a package nor a project reference matches.
+                // A referenced project's planned version must win over a stale central PackageVersion entry
+                // for the same id (e.g. one kept for a separate project that consumes the published package).
+                if(candidates.Count == 0) {
                     foreach(var item in project.Targets.SelectMany(t => t.CentralVersions).Where(i => Ids.Equals(i.Identity, sync))) {
-                        var declaration = discovery.Declarations.SingleOrDefault(d => d.Central && 
-                                                                                        PathRules.Comparer.Equals(d.Key.Path, item.DefiningFile) && 
-                                                                                        Ids.Equals(d.Package, sync) && 
+                        var declaration = discovery.Declarations.SingleOrDefault(d => d.Central &&
+                                                                                        PathRules.Comparer.Equals(d.Key.Path, item.DefiningFile) &&
+                                                                                        Ids.Equals(d.Package, sync) &&
                                                                                         Ids.Equals(d.Version, item.Version));
                         candidates.Add(declaration != null && updated.TryGetValue(declaration.Key, out var v) ? v : item.Version!);
                     }
                 }
 
-                // Retain legacy central sync fallback when no direct reference matches.
                 var resolved = Unique(candidates, $"{project.Path} sync-with {sync}");
                 
                 if(resolved == null) {
