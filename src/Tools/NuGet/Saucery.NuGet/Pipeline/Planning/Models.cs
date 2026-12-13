@@ -99,10 +99,11 @@ public static class PathRules {
                relative != ".." && 
                !relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal);
     }
-    public static string Resolve(string directory, string path) => Path.GetFullPath(path.Replace('\\', Path.DirectorySeparatorChar).Replace('/', Path.DirectorySeparatorChar), directory);
+    public static string Resolve(string directory, string path) 
+        => Path.GetFullPath(path.Replace('\\', Path.DirectorySeparatorChar).Replace('/', Path.DirectorySeparatorChar), directory);
     
-    public static bool Matches(string path, string selector) =>
-        string.Equals(Path.GetFileNameWithoutExtension(path), selector, StringComparison.OrdinalIgnoreCase) ||
+    public static bool Matches(string path, string selector) 
+        => string.Equals(Path.GetFileNameWithoutExtension(path), selector, StringComparison.OrdinalIgnoreCase) ||
         string.Equals(Path.GetFileName(path), selector, StringComparison.OrdinalIgnoreCase) ||
         (Path.IsPathFullyQualified(selector) && Comparer.Equals(path, Path.GetFullPath(selector)));
 }

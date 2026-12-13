@@ -145,7 +145,9 @@ rootCommand.SetAction(async (parseResult, cancellationToken) => {
         
         return 0;
     } catch (OperationCanceledException) { 
-        Console.Error.WriteLine("Cancelled."); return 1; 
+        Console.Error.WriteLine("Cancelled."); 
+        
+        return 1; 
     }
     catch (Exception error) { 
         Console.Error.WriteLine($"Error: {error.Message}"); 
