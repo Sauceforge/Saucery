@@ -150,9 +150,7 @@
     <File Path="src/Templates/XUnit3/PageObjects/GuineaPigPage.cs" />
   </Folder>
 
-  <Folder Name="/Tools/">
-    <Project Path="src/Tools/PackageManager.Console/PackageManager.Console.csproj" />
-  </Folder>
+  <Folder Name="/Tools/" />
 
   <Folder Name="/Tools/Badges/">
     <Project Path="src/Tools/Badges/Saucery.Badges.Tests/Saucery.Badges.Tests.csproj" />
