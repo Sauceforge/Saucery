@@ -1,0 +1,6 @@
+{
+  "name": "saucery-nunit-tests",
+  "projectType": "library",
+  "sourceRoot": "src/Testing/NUnit",
+  "targets": {}
+}

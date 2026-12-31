@@ -1,0 +1,6 @@
+{
+  "name": "saucery-nuget-tests",
+  "projectType": "library",
+  "sourceRoot": "src/Tools/NuGet/Saucery.NuGet.Tests",
+  "targets": {}
+}

@@ -1,0 +1,6 @@
+{
+  "name": "saucery-templates",
+  "projectType": "library",
+  "sourceRoot": "src/Templates",
+  "targets": {}
+}

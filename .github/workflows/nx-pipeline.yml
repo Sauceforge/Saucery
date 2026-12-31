@@ -1,0 +1,403 @@
+name: Saucery Nx CI
+
+on:
+  push:
+    branches: [master, 'releases/**', 'feat/**', 'feature/**', 'fix/**', 'test/**', 'bug/**']
+  pull_request:
+    branches: ['**']
+  schedule:
+    - cron: '0 1,7,13,19 * * *'
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: Package selection
+        type: choice
+        default: affected
+        options:
+          - affected
+          - all
+          - saucery-core
+          - saucery-nunit
+          - saucery-xunit
+          - saucery-xunit3
+          - saucery-tunit
+          - saucery-nuget
+      publish:
+        description: Publish eligible selected packages (master only)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: saucery-nx-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CONFIG: Release
+  NUGET_SOURCE: https://api.nuget.org/v3/index.json
+  NUGET_USER: fullcircle
+  COVERAGE_FORMAT: cobertura
+  NX_DAEMON: 'false'
+  NX_NO_CLOUD: 'true'
+  NX_CLOUD: 'false'
+  UT_PROJECT: src/Testing/Core/Saucery.Core.Tests.XUnitv3/Saucery.Core.Tests.XUnitv3.csproj
+  TT_PROJECT: src/Testing/Core/Template.Tests/Template.Tests.csproj
+  TOOL_TEST_PROJECT: src/Tools/NuGet/Saucery.NuGet.Tests/Saucery.NuGet.Tests.csproj
+
+jobs:
+  plan:
+    name: Nx affected packages
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      packages: ${{ steps.plan.outputs.packages }}
+      integration: ${{ steps.plan.outputs.integration }}
+      has_packages: ${{ steps.plan.outputs.has_packages }}
+      has_library: ${{ steps.plan.outputs.has_library }}
+      has_tool: ${{ steps.plan.outputs.has_tool }}
+      has_core: ${{ steps.plan.outputs.has_core }}
+      has_integration: ${{ steps.plan.outputs.has_integration }}
+      template_filter: ${{ steps.plan.outputs.template_filter }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install pinned Nx
+        run: npm ci --no-audit --no-fund
+
+      - name: Test CI planner
+        run: npm run test:ci-plan
+
+      - name: Resolve last successful automatic run
+        id: baseline
+        uses: actions/github-script@v9
+        with:
+          script: |
+            // PRs validate the default checkout's merge commit against the PR base.
+            if (context.eventName === 'pull_request') {
+              core.setOutput('base', context.payload.pull_request.base.sha);
+              return;
+            }
+
+            // A failed/cancelled run or a manual dry run must not advance the baseline.
+            const { owner, repo } = context.repo;
+            const branch = context.ref.replace(/^refs\/heads\//, '');
+            const runs = await github.rest.actions.listWorkflowRuns({
+              owner, repo, workflow_id: 'nx-pipeline.yml', branch,
+              status: 'success', per_page: 100,
+            });
+            const prior = runs.data.workflow_runs.find(run =>
+              run.id !== context.runId &&
+              run.conclusion === 'success' &&
+              ['push', 'schedule'].includes(run.event)
+            );
+            // Empty means first run: validate all. The planner checks ancestry.
+            core.setOutput('base', prior?.head_sha || '');
+
+      - name: Generate package and integration matrices
+        id: plan
+        env:
+          NX_SCOPE: ${{ github.event_name == 'workflow_dispatch' && inputs.scope || 'affected' }}
+          NX_BASE: ${{ steps.baseline.outputs.base }}
+          NX_HEAD: ${{ github.sha }}
+        run: node tools/ci/plan.mjs
+
+  build-and-unit:
+    name: Nx build and unit/template tests
+    needs: plan
+    if: needs.plan.outputs.has_packages == 'true'
+    runs-on: ubuntu-latest
+    env:
+      SAUCE_USER_NAME: ${{ secrets.SAUCE_USER_NAME }}
+      SAUCE_API_KEY: ${{ secrets.SAUCE_API_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+      - uses: ./.github/actions/setup-dotnet
+
+      # Compile the whole existing solution once, via an actual Nx target.
+      - name: Build solution
+        run: npx --no-install nx run saucery-ci:build-solution --skip-nx-cache
+
+      - name: Create coverage directory
+        run: mkdir -p "$GITHUB_WORKSPACE/TestResults"
+
+      - name: Library unit tests (net11.0 with coverage)
+        if: needs.plan.outputs.has_library == 'true'
+        uses: ./.github/actions/run-xunit3-coverage
+        with:
+          project: ${{ env.UT_PROJECT }}
+          configuration: ${{ env.CONFIG }}
+          coverage-format: ${{ env.COVERAGE_FORMAT }}
+          coverage-output: ${{ github.workspace }}/TestResults/cobertura.library-unit.xml
+
+      - name: Library unit tests (net10.0)
+        if: needs.plan.outputs.has_library == 'true'
+        run: dotnet run -c "$CONFIG" --framework net10.0 --project "$UT_PROJECT" --no-build
+
+      - uses: ./.github/actions/enable-test-report-upload
+        if: needs.plan.outputs.has_library == 'true'
+
+      - name: Template tests (net11.0 and net10.0)
+        if: needs.plan.outputs.has_library == 'true'
+        env:
+          TEMPLATE_FILTER: ${{ needs.plan.outputs.template_filter }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=()
+          if [[ -n "$TEMPLATE_FILTER" ]]; then
+            args=(-- --treenode-filter "/*/*/*/*[Category=$TEMPLATE_FILTER]")
+          fi
+          status=0
+          for tfm in net11.0 net10.0; do
+            echo "::group::Template tests ($tfm)"
+            dotnet run -c "$CONFIG" --framework "$tfm" --project "$TT_PROJECT" --no-build "${args[@]}" || status=1
+            echo "::endgroup::"
+          done
+          exit "$status"
+
+      - name: NuGet tool unit tests (net11.0 with coverage)
+        if: needs.plan.outputs.has_tool == 'true'
+        uses: ./.github/actions/run-xunit3-coverage
+        with:
+          project: ${{ env.TOOL_TEST_PROJECT }}
+          configuration: ${{ env.CONFIG }}
+          coverage-format: ${{ env.COVERAGE_FORMAT }}
+          coverage-output: ${{ github.workspace }}/TestResults/cobertura.nuget-unit.xml
+
+      - name: NuGet tool unit tests (net10.0)
+        if: needs.plan.outputs.has_tool == 'true'
+        run: dotnet run -c "$CONFIG" --framework net10.0 --project "$TOOL_TEST_PROJECT" --no-build
+
+      - name: Upload library unit coverage
+        if: needs.plan.outputs.has_library == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-library-unit
+          path: TestResults/cobertura.library-unit.xml
+          if-no-files-found: error
+
+      - name: Upload NuGet tool unit coverage
+        if: needs.plan.outputs.has_tool == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-tool-unit
+          path: TestResults/cobertura.nuget-unit.xml
+          if-no-files-found: error
+
+  integration-test:
+    name: Integration / ${{ matrix.suite }}
+    needs: [plan, build-and-unit]
+    if: needs.plan.outputs.has_integration == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.integration) }}
+    env:
+      SAUCE_USER_NAME: ${{ secrets.SAUCE_USER_NAME }}
+      SAUCE_API_KEY: ${{ secrets.SAUCE_API_KEY }}
+      SAUCERY_TEST_FRAMEWORK: ${{ matrix.framework }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-dotnet
+
+      - name: NUnit / xUnit integration coverage
+        if: matrix.runner == 'coverlet'
+        uses: ./.github/actions/run-coverlet-project
+        with:
+          test-project: ${{ matrix.csproj }}
+          framework: net11.0
+          configuration: Debug
+          output: ${{ matrix.coverage_file }}
+          output-format: ${{ env.COVERAGE_FORMAT }}
+          excludes: ${{ matrix.excludes }}
+
+      - name: Build MTP integration project
+        if: matrix.runner != 'coverlet'
+        env:
+          TEST_PROJECT: ${{ matrix.csproj }}
+        run: dotnet build "$TEST_PROJECT" -c "$CONFIG" --framework net11.0
+
+      - uses: ./.github/actions/enable-test-report-upload
+        if: matrix.runner == 'tunit'
+
+      - name: xUnit v3 / TUnit integration coverage
+        if: matrix.runner != 'coverlet'
+        uses: ./.github/actions/run-dotnet-dll-coverage
+        with:
+          search-root: ${{ matrix.root }}
+          dll-name: ${{ matrix.assembly }}.dll
+          runtimeconfig-name: ${{ matrix.assembly }}.runtimeconfig.json
+          runner-kind: ${{ matrix.runner }}
+          framework: net11.0
+          coverage-format: ${{ env.COVERAGE_FORMAT }}
+          results-directory: ${{ github.workspace }}/TestResults
+          coverage-output: ${{ github.workspace }}/TestResults/${{ matrix.coverage_file }}
+
+      - name: Upload integration coverage
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-library-${{ matrix.suite }}
+          path: TestResults/${{ matrix.coverage_file }}
+          if-no-files-found: error
+
+  generate-report:
+    name: Coverage reports
+    needs: [plan, build-and-unit, integration-test]
+    if: >-
+      ${{ always() && !cancelled() &&
+          needs.plan.result == 'success' &&
+          needs.build-and-unit.result == 'success' &&
+          (needs.integration-test.result == 'success' ||
+           (needs.plan.outputs.has_integration == 'false' && needs.integration-test.result == 'skipped')) }}
+    runs-on: ubuntu-latest
+    env:
+      CODACY_PROJECT_TOKEN: ${{ secrets.CODACY_PROJECT_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-dotnet
+
+      - name: Download library coverage
+        if: needs.plan.outputs.has_library == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          pattern: coverage-library-*
+          path: TestResults/library
+          merge-multiple: true
+
+      - name: Download tool coverage
+        if: needs.plan.outputs.has_tool == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: coverage-tool-unit
+          path: TestResults/tool
+
+      - name: ReportGenerator (libraries)
+        if: needs.plan.outputs.has_library == 'true'
+        uses: danielpalme/ReportGenerator-GitHub-Action@5.6.4
+        with:
+          reports: TestResults/library/*.xml
+          targetdir: coveragereport/library
+          reporttypes: HtmlInline;Cobertura
+
+      - name: ReportGenerator (NuGet tool)
+        if: needs.plan.outputs.has_tool == 'true'
+        uses: danielpalme/ReportGenerator-GitHub-Action@5.6.4
+        with:
+          reports: TestResults/tool/*.xml
+          targetdir: coveragereport/tool
+          reporttypes: HtmlInline;Cobertura
+
+      - name: Setup Java for Codacy
+        if: needs.plan.outputs.has_core == 'true' && env.CODACY_PROJECT_TOKEN != ''
+        uses: actions/setup-java@v6.3.0
+        with:
+          distribution: oracle
+          java-version: '21'
+
+      - name: Codacy code coverage
+        if: needs.plan.outputs.has_core == 'true' && env.CODACY_PROJECT_TOKEN != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          args=()
+          for file in TestResults/library/*.xml; do
+            args+=(-r "$file")
+          done
+          if (( ${#args[@]} == 0 )); then
+            echo "::error::No library coverage files found"
+            exit 1
+          fi
+          bash <(curl -fsSL https://coverage.codacy.com/get.sh) report -l CSharp "${args[@]}"
+
+      - name: Upload coverage reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: CoverageReport
+          path: coveragereport
+
+  publish:
+    name: Publish / ${{ matrix.package_id }}
+    needs: [plan, build-and-unit, integration-test]
+    # No pull requests, feature branches or failed required jobs can publish.
+    # NuGet-only changes have no integration matrix, so its intentional skip is valid.
+    if: >-
+      ${{ always() && !cancelled() &&
+          github.ref == 'refs/heads/master' &&
+          (github.event_name == 'push' || github.event_name == 'schedule' ||
+           (github.event_name == 'workflow_dispatch' && inputs.publish)) &&
+          needs.plan.result == 'success' &&
+          needs.plan.outputs.has_packages == 'true' &&
+          needs.build-and-unit.result == 'success' &&
+          (needs.integration-test.result == 'success' ||
+           (needs.plan.outputs.has_integration == 'false' && needs.integration-test.result == 'skipped')) }}
+    runs-on: ubuntu-latest
+    environment: nuget-publish
+    permissions:
+      contents: write
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.packages) }}
+    concurrency:
+      group: nuget-publish-${{ matrix.name }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-dotnet
+
+      - name: Pack and publish eligible NuGet version
+        id: publish
+        uses: ./.github/actions/publish-saucery-package
+        with:
+          project-path: ${{ matrix.csproj }}
+          package-id: ${{ matrix.package_id }}
+          configuration: ${{ env.CONFIG }}
+          nupkg-dir: artifacts
+          nuget-source: ${{ env.NUGET_SOURCE }}
+          nuget-user: ${{ env.NUGET_USER }}
+          publish-mode: local-version-newer
+          tag-prefix: ${{ matrix.tag_prefix }}
+
+      - name: Summarize publication
+        env:
+          PACKAGE_ID: ${{ matrix.package_id }}
+          VERSION: ${{ steps.publish.outputs.version }}
+          SHOULD_PUBLISH: ${{ steps.publish.outputs.should-publish }}
+          PUBLISHED: ${{ steps.publish.outputs.published }}
+          TAG: ${{ steps.publish.outputs.tag }}
+        shell: bash
+        run: |
+          {
+            printf '## %s\n\n' "$PACKAGE_ID"
+            printf 'Version: %s\n\n' "$VERSION"
+            printf 'Eligible: %s\n\n' "$SHOULD_PUBLISH"
+            printf 'Published: %s\n\n' "$PUBLISHED"
+            printf 'Tag: %s\n' "${TAG:-none}"
+          } >> "$GITHUB_STEP_SUMMARY"

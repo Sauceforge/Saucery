@@ -1,0 +1,17 @@
+{
+  "name": "saucery-nx-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Nx orchestration for the Saucery .NET solution",
+  "scripts": {
+    "nx": "nx",
+    "build": "nx run saucery-ci:build-solution",
+    "test:ci-plan": "node --test tools/ci/plan.test.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "nx": "^24.2.1"
+  }
+}

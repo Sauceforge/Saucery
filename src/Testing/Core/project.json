@@ -1,0 +1,6 @@
+{
+  "name": "saucery-core-tests",
+  "projectType": "library",
+  "sourceRoot": "src/Testing/Core",
+  "targets": {}
+}

@@ -1,0 +1,20 @@
+{
+  "name": "saucery-nuget",
+  "projectType": "library",
+  "sourceRoot": "src/Tools/NuGet/Saucery.NuGet",
+  "tags": [
+    "nuget-package"
+  ],
+  "implicitDependencies": [
+    "saucery-nuget-tests"
+  ],
+  "targets": {
+    "build-package": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "dotnet build \"src/Tools/NuGet/Saucery.NuGet/Saucery.NuGet.csproj\" -c Release",
+        "cwd": "."
+      }
+    }
+  }
+}

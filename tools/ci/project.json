@@ -1,0 +1,14 @@
+{
+  "name": "saucery-ci",
+  "projectType": "application",
+  "sourceRoot": "tools/ci",
+  "targets": {
+    "build-solution": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "dotnet build Saucery.slnx -c Release",
+        "cwd": "."
+      }
+    }
+  }
+}
