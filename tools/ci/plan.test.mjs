@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createPlan, isSharedChange, packages } from './plan.mjs';
+import { createPlan, isSharedChange, packages, runCiPlan } from './plan.mjs';
 
 test('no relevant changes create an empty plan', () => {
   const plan = createPlan([]);
@@ -64,4 +64,43 @@ test('shared build/config/action changes require all packages', () => {
 
 test('unknown project names are rejected', () => {
   assert.throws(() => createPlan(['unknown']), /Unknown package project/);
+});
+
+test('GitHub Actions toolkit receives all plan outputs and the job summary', async () => {
+  for (const selected of [[], ['saucery-nuget'], ['saucery-core'], packages.map(p => p.name)]) {
+    const outputs = new Map();
+    let summary = '';
+    let writes = 0;
+    const core = {
+      setOutput(key, value) { outputs.set(key, value); },
+      info() {},
+      summary: {
+        addRaw(value) { summary += value; return this; },
+        async write() { writes++; },
+      },
+    };
+    const expected = createPlan(selected);
+    assert.deepEqual(await runCiPlan(core, selected), expected);
+    assert.deepEqual(Object.fromEntries(outputs), Object.fromEntries(
+      Object.entries(expected).map(([key, value]) => [
+        key, typeof value === 'object' ? JSON.stringify(value) : String(value),
+      ])
+    ));
+    assert.match(summary, /^## Nx CI plan/);
+    assert.ok(summary.includes(`Packages: ${expected.packages.include.map(p => p.package_id).join(', ') || 'none'}`));
+    assert.ok(summary.includes(`Integration suites: ${expected.integration.include.map(s => s.suite).join(', ') || 'none'}`));
+    assert.equal(writes, 1);
+  }
+});
+
+test('failure writing the GitHub summary propagates to the workflow', async () => {
+  const core = {
+    setOutput() {},
+    info() {},
+    summary: {
+      addRaw() { return this; },
+      async write() { throw new Error('summary unavailable'); },
+    },
+  };
+  await assert.rejects(runCiPlan(core, []), /summary unavailable/);
 });

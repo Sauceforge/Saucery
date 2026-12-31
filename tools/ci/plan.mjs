@@ -1,5 +1,4 @@
 import { execFileSync } from 'node:child_process';
-import { appendFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -129,20 +128,34 @@ export function selectProjects({ cwd = process.cwd(), scope = 'affected', base =
   return nxProjects(['--affected', `--base=${base}`, `--head=${current}`], cwd);
 }
 
-function main() {
-  const selected = selectProjects({
+function selectFromEnvironment() {
+  return selectProjects({
     scope: process.env.NX_SCOPE || 'affected',
     base: process.env.NX_BASE || '',
     head: process.env.NX_HEAD || '',
   });
+}
+
+// The workflow supplies the official @actions/core API via actions/github-script.
+// Keep runner-managed output and summary file access inside the GitHub toolkit.
+export async function runCiPlan(core, selected = selectFromEnvironment()) {
   const plan = createPlan(selected);
-  const output = Object.entries(plan).map(([k, v]) =>
-    `${k}=${typeof v === 'object' ? JSON.stringify(v) : String(v)}\n`).join('');
-  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, output);
+  for (const [key, value] of Object.entries(plan)) {
+    core.setOutput(key, typeof value === 'object' ? JSON.stringify(value) : String(value));
+  }
+  core.info(`Affected packages: ${selected.join(', ') || '(none)'}`);
+  core.info(JSON.stringify(plan, null, 2));
+  await core.summary.addRaw(
+    `## Nx CI plan\n\nPackages: ${plan.packages.include.map(p => p.package_id).join(', ') || 'none'}\n\nIntegration suites: ${plan.integration.include.map(s => s.suite).join(', ') || 'none'}\n`
+  ).write();
+  return plan;
+}
+
+// Preserve direct CLI inspection without writing to any environment-selected paths.
+function main() {
+  const selected = selectFromEnvironment();
   console.log(`Affected packages: ${selected.join(', ') || '(none)'}`);
-  console.log(JSON.stringify(plan, null, 2));
-  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY,
-    `## Nx CI plan\n\nPackages: ${plan.packages.include.map(p => p.package_id).join(', ') || 'none'}\n\nIntegration suites: ${plan.integration.include.map(s => s.suite).join(', ') || 'none'}\n`);
+  console.log(JSON.stringify(createPlan(selected), null, 2));
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

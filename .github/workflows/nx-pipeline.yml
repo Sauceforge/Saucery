@@ -111,7 +111,13 @@ jobs:
           NX_SCOPE: ${{ github.event_name == 'workflow_dispatch' && inputs.scope || 'affected' }}
           NX_BASE: ${{ steps.baseline.outputs.base }}
           NX_HEAD: ${{ github.sha }}
-        run: node tools/ci/plan.mjs
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const { resolve } = require('node:path');
+            const { pathToFileURL } = require('node:url');
+            const { runCiPlan } = await import(pathToFileURL(resolve('tools/ci/plan.mjs')).href);
+            await runCiPlan(core);
 
   build-and-unit:
     name: Nx build and unit/template tests
