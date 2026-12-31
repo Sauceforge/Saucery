@@ -206,7 +206,7 @@ jobs:
           if-no-files-found: error
 
   integration-test:
-    name: Integration / ${{ matrix.suite }}
+    name: ${{ matrix.suite }}
     needs: [plan, build-and-unit]
     if: needs.plan.outputs.has_integration == 'true'
     runs-on: ubuntu-latest
@@ -229,7 +229,7 @@ jobs:
         with:
           test-project: ${{ matrix.csproj }}
           framework: net11.0
-          configuration: Debug
+          configuration: ${{ env.CONFIG }}
           output: ${{ matrix.coverage_file }}
           output-format: ${{ env.COVERAGE_FORMAT }}
           excludes: ${{ matrix.excludes }}

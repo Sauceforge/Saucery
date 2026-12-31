@@ -16,6 +16,7 @@
     <File Path="src/badges/nuget-total-downloads.json" />
     <File Path=".github/workflows/nunit-pipeline-external.yml" />
     <File Path=".github/workflows/nunit-pipeline.yml" />
+    <File Path=".github/workflows/nx-pipeline.yml" />
     <File Path=".github/workflows/pipeline.yml" />
     <File Path=".github/workflows/publish-core.yml" />
     <File Path=".github/workflows/publish-nunit.yml" />
