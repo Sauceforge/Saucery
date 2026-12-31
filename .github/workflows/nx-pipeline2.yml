@@ -1,0 +1,501 @@
+name: Saucery Nx CI 2 - Binary artifacts benchmark
+
+on:
+  push:
+    # A fresh feature/nx-benchmark branch runs both workflows with a full matrix.
+    branches: [feature/nx, feature/nx-benchmark, 'feature/nx-benchmark/**']
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: Package selection
+        type: choice
+        default: affected
+        options:
+          - affected
+          - all
+          - saucery-core
+          - saucery-nunit
+          - saucery-xunit
+          - saucery-xunit3
+          - saucery-tunit
+          - saucery-nuget
+
+permissions:
+  contents: read
+
+# Match the original workflow's concurrency group to avoid competing for Sauce Labs capacity.
+concurrency:
+  group: saucery-nx-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CONFIG: Release
+  COVERAGE_FORMAT: cobertura
+  NX_DAEMON: 'false'
+  NX_NO_CLOUD: 'true'
+  NX_CLOUD: 'false'
+  UT_PROJECT: src/Testing/Core/Saucery.Core.Tests.XUnitv3/Saucery.Core.Tests.XUnitv3.csproj
+  TT_PROJECT: src/Testing/Core/Template.Tests/Template.Tests.csproj
+  TOOL_TEST_PROJECT: src/Tools/NuGet/Saucery.NuGet.Tests/Saucery.NuGet.Tests.csproj
+
+jobs:
+  plan:
+    name: Nx affected packages (benchmark)
+    # Even a manual invocation of the temporary workflow must stay on a benchmark branch.
+    if: >-
+      ${{ github.ref == 'refs/heads/feature/nx' ||
+          github.ref == 'refs/heads/feature/nx-benchmark' ||
+          startsWith(github.ref, 'refs/heads/feature/nx-benchmark/') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      packages: ${{ steps.plan.outputs.packages }}
+      integration: ${{ steps.plan.outputs.integration }}
+      has_packages: ${{ steps.plan.outputs.has_packages }}
+      has_library: ${{ steps.plan.outputs.has_library }}
+      has_tool: ${{ steps.plan.outputs.has_tool }}
+      has_core: ${{ steps.plan.outputs.has_core }}
+      has_integration: ${{ steps.plan.outputs.has_integration }}
+      template_filter: ${{ steps.plan.outputs.template_filter }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install pinned Nx
+        run: npm ci --no-audit --no-fund
+
+      - name: Test CI planner
+        run: npm run test:ci-plan
+
+      - name: Resolve last successful automatic run
+        id: baseline
+        uses: actions/github-script@v9
+        with:
+          script: |
+            // Keep a separate successful automatic baseline for the benchmark.
+            // On a new branch, both workflows independently select every package.
+            // Failed/cancelled runs and manual dry runs do not advance the baseline.
+            const { owner, repo } = context.repo;
+            const branch = context.ref.replace(/^refs\/heads\//, '');
+            const runs = await github.rest.actions.listWorkflowRuns({
+              owner, repo, workflow_id: 'nx-pipeline2.yml', branch,
+              status: 'success', per_page: 100,
+            });
+            const prior = runs.data.workflow_runs.find(run =>
+              run.id !== context.runId &&
+              run.conclusion === 'success' &&
+              run.event === 'push'
+            );
+            // Empty means first run: validate all. The planner checks ancestry.
+            core.setOutput('base', prior?.head_sha || '');
+            core.info(`Benchmark base: ${prior?.head_sha || '(first run: all packages)'}`);
+
+      - name: Generate package and integration matrices
+        id: plan
+        env:
+          NX_SCOPE: ${{ github.event_name == 'workflow_dispatch' && inputs.scope || 'affected' }}
+          NX_BASE: ${{ steps.baseline.outputs.base }}
+          NX_HEAD: ${{ github.sha }}
+        run: node tools/ci/plan.mjs
+
+  build-and-unit:
+    name: Nx build, unit/template tests and binary upload
+    needs: plan
+    if: needs.plan.outputs.has_packages == 'true'
+    runs-on: ubuntu-latest
+    env:
+      SAUCE_USER_NAME: ${{ secrets.SAUCE_USER_NAME }}
+      SAUCE_API_KEY: ${{ secrets.SAUCE_API_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+      - uses: ./.github/actions/setup-dotnet
+
+      # Compile the whole existing solution once, via an actual Nx target.
+      - name: Build solution
+        run: npx --no-install nx run saucery-ci:build-solution --skip-nx-cache
+
+      - name: Create coverage directory
+        run: mkdir -p "$GITHUB_WORKSPACE/TestResults"
+
+      - name: Library unit tests (net11.0 with coverage)
+        if: needs.plan.outputs.has_library == 'true'
+        uses: ./.github/actions/run-xunit3-coverage
+        with:
+          project: ${{ env.UT_PROJECT }}
+          configuration: ${{ env.CONFIG }}
+          coverage-format: ${{ env.COVERAGE_FORMAT }}
+          coverage-output: ${{ github.workspace }}/TestResults/cobertura.library-unit.xml
+
+      - name: Library unit tests (net10.0)
+        if: needs.plan.outputs.has_library == 'true'
+        run: dotnet run -c "$CONFIG" --framework net10.0 --project "$UT_PROJECT" --no-build
+
+      - uses: ./.github/actions/enable-test-report-upload
+        if: needs.plan.outputs.has_library == 'true'
+
+      - name: Template tests (net11.0 and net10.0)
+        if: needs.plan.outputs.has_library == 'true'
+        env:
+          TEMPLATE_FILTER: ${{ needs.plan.outputs.template_filter }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=()
+          if [[ -n "$TEMPLATE_FILTER" ]]; then
+            args=(-- --treenode-filter "/*/*/*/*[Category=$TEMPLATE_FILTER]")
+          fi
+          status=0
+          for tfm in net11.0 net10.0; do
+            echo "::group::Template tests ($tfm)"
+            dotnet run -c "$CONFIG" --framework "$tfm" --project "$TT_PROJECT" --no-build "${args[@]}" || status=1
+            echo "::endgroup::"
+          done
+          exit "$status"
+
+      - name: NuGet tool unit tests (net11.0 with coverage)
+        if: needs.plan.outputs.has_tool == 'true'
+        uses: ./.github/actions/run-xunit3-coverage
+        with:
+          project: ${{ env.TOOL_TEST_PROJECT }}
+          configuration: ${{ env.CONFIG }}
+          coverage-format: ${{ env.COVERAGE_FORMAT }}
+          coverage-output: ${{ github.workspace }}/TestResults/cobertura.nuget-unit.xml
+
+      - name: NuGet tool unit tests (net10.0)
+        if: needs.plan.outputs.has_tool == 'true'
+        run: dotnet run -c "$CONFIG" --framework net10.0 --project "$TOOL_TEST_PROJECT" --no-build
+
+      - name: Upload library unit coverage
+        if: needs.plan.outputs.has_library == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-library-unit
+          path: TestResults/cobertura.library-unit.xml
+          if-no-files-found: error
+
+      - name: Upload NuGet tool unit coverage
+        if: needs.plan.outputs.has_tool == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-tool-unit
+          path: TestResults/cobertura.nuget-unit.xml
+          if-no-files-found: error
+
+      # All eight integration projects are already built in Release by the Nx solution target.
+      # Archive only the selected suites, as complete runnable output folders.
+      - name: Archive selected Release integration binaries
+        if: needs.plan.outputs.has_integration == 'true'
+        env:
+          INTEGRATION_MATRIX: ${{ needs.plan.outputs.integration }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ARCHIVES="$RUNNER_TEMP/saucery-binaries"
+          mkdir -p "$ARCHIVES"
+
+          # Reuse the existing Release solution output for every test runner.
+          # No additional integration project compilation is performed.
+          jq -e '.include | length > 0' <<< "$INTEGRATION_MATRIX" > /dev/null
+          while IFS= read -r spec; do
+            suite="$(jq -r '.suite' <<< "$spec")"
+            root="$(jq -r '.root' <<< "$spec")"
+            runner="$(jq -r '.runner' <<< "$spec")"
+            assembly="$(jq -r '.assembly' <<< "$spec")"
+
+            output="$root/bin/$CONFIG/net11.0"
+            if [[ ! -f "$output/$assembly.dll" || ! -f "$output/$assembly.deps.json" ]]; then
+              echo "::error::Missing compiled output for $suite at $output"
+              exit 1
+            fi
+            if [[ "$runner" != "coverlet" && ! -f "$output/$assembly.runtimeconfig.json" ]]; then
+              echo "::error::Missing runtimeconfig for $suite"
+              exit 1
+            fi
+
+            # Tar preserves executable bits, relative paths, PDBs, native assets,
+            # config/content, and all copy-local dependencies. Do not upload obj or secrets.
+            tar -C "$GITHUB_WORKSPACE" -czf "$ARCHIVES/$suite.tar.gz" "$output"
+            archive_bytes="$(stat -c %s "$ARCHIVES/$suite.tar.gz")"
+            echo "$suite: $archive_bytes bytes"
+            printf -- '- %s (%s): %s bytes\n' "$suite" "$CONFIG" "$archive_bytes" >> "$GITHUB_STEP_SUMMARY"
+          done < <(jq -c '.include[]' <<< "$INTEGRATION_MATRIX")
+
+      - name: Upload binaries - nunit-integration
+        if: contains(fromJSON(needs.plan.outputs.integration).include.*.suite, 'nunit-integration')
+        uses: actions/upload-artifact@v7
+        with:
+          name: benchmark-binaries-nunit-integration
+          path: ${{ runner.temp }}/saucery-binaries/nunit-integration.tar.gz
+          compression-level: 0
+          retention-days: 7
+          overwrite: true
+          if-no-files-found: error
+
+      - name: Upload binaries - nunit-realdevice
+        if: contains(fromJSON(needs.plan.outputs.integration).include.*.suite, 'nunit-realdevice')
+        uses: actions/upload-artifact@v7
+        with:
+          name: benchmark-binaries-nunit-realdevice
+          path: ${{ runner.temp }}/saucery-binaries/nunit-realdevice.tar.gz
+          compression-level: 0
+          retention-days: 7
+          overwrite: true
+          if-no-files-found: error
+
+      - name: Upload binaries - xunit-integration
+        if: contains(fromJSON(needs.plan.outputs.integration).include.*.suite, 'xunit-integration')
+        uses: actions/upload-artifact@v7
+        with:
+          name: benchmark-binaries-xunit-integration
+          path: ${{ runner.temp }}/saucery-binaries/xunit-integration.tar.gz
+          compression-level: 0
+          retention-days: 7
+          overwrite: true
+          if-no-files-found: error
+
+      - name: Upload binaries - xunit-realdevice
+        if: contains(fromJSON(needs.plan.outputs.integration).include.*.suite, 'xunit-realdevice')
+        uses: actions/upload-artifact@v7
+        with:
+          name: benchmark-binaries-xunit-realdevice
+          path: ${{ runner.temp }}/saucery-binaries/xunit-realdevice.tar.gz
+          compression-level: 0
+          retention-days: 7
+          overwrite: true
+          if-no-files-found: error
+
+      - name: Upload binaries - xunit3-integration
+        if: contains(fromJSON(needs.plan.outputs.integration).include.*.suite, 'xunit3-integration')
+        uses: actions/upload-artifact@v7
+        with:
+          name: benchmark-binaries-xunit3-integration
+          path: ${{ runner.temp }}/saucery-binaries/xunit3-integration.tar.gz
+          compression-level: 0
+          retention-days: 7
+          overwrite: true
+          if-no-files-found: error
+
+      - name: Upload binaries - xunit3-realdevice
+        if: contains(fromJSON(needs.plan.outputs.integration).include.*.suite, 'xunit3-realdevice')
+        uses: actions/upload-artifact@v7
+        with:
+          name: benchmark-binaries-xunit3-realdevice
+          path: ${{ runner.temp }}/saucery-binaries/xunit3-realdevice.tar.gz
+          compression-level: 0
+          retention-days: 7
+          overwrite: true
+          if-no-files-found: error
+
+      - name: Upload binaries - tunit-integration
+        if: contains(fromJSON(needs.plan.outputs.integration).include.*.suite, 'tunit-integration')
+        uses: actions/upload-artifact@v7
+        with:
+          name: benchmark-binaries-tunit-integration
+          path: ${{ runner.temp }}/saucery-binaries/tunit-integration.tar.gz
+          compression-level: 0
+          retention-days: 7
+          overwrite: true
+          if-no-files-found: error
+
+      - name: Upload binaries - tunit-realdevice
+        if: contains(fromJSON(needs.plan.outputs.integration).include.*.suite, 'tunit-realdevice')
+        uses: actions/upload-artifact@v7
+        with:
+          name: benchmark-binaries-tunit-realdevice
+          path: ${{ runner.temp }}/saucery-binaries/tunit-realdevice.tar.gz
+          compression-level: 0
+          retention-days: 7
+          overwrite: true
+          if-no-files-found: error
+
+  integration-test:
+    name: Integration / ${{ matrix.suite }}
+    needs: [plan, build-and-unit]
+    if: needs.plan.outputs.has_integration == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.integration) }}
+    env:
+      SAUCE_USER_NAME: ${{ secrets.SAUCE_USER_NAME }}
+      SAUCE_API_KEY: ${{ secrets.SAUCE_API_KEY }}
+      SAUCERY_TEST_FRAMEWORK: ${{ matrix.framework }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-dotnet
+
+      - name: Download compiled integration binaries
+        uses: actions/download-artifact@v8
+        with:
+          name: benchmark-binaries-${{ matrix.suite }}
+          path: ${{ runner.temp }}/saucery-binaries
+
+      - name: Extract and verify compiled binaries
+        env:
+          SUITE: ${{ matrix.suite }}
+          TEST_ROOT: ${{ matrix.root }}
+          ASSEMBLY: ${{ matrix.assembly }}
+          RUNNER_KIND: ${{ matrix.runner }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/saucery-binaries/$SUITE.tar.gz"
+          tar -xzf "$archive" -C "$GITHUB_WORKSPACE" --no-same-owner
+          output="$TEST_ROOT/bin/$CONFIG/net11.0"
+          test -f "$output/$ASSEMBLY.dll"
+          test -f "$output/$ASSEMBLY.deps.json"
+          if [[ "$RUNNER_KIND" != "coverlet" ]]; then
+            test -f "$output/$ASSEMBLY.runtimeconfig.json"
+          fi
+          echo "Reusing $output/$ASSEMBLY.dll"
+
+      # Coverlet.msbuild needs restore-generated obj metadata and NuGet task
+      # assemblies on this runner. Restore, but do not compile again.
+      - name: Restore Coverlet project dependencies (no compilation)
+        if: matrix.runner == 'coverlet'
+        env:
+          TEST_PROJECT: ${{ matrix.csproj }}
+        shell: bash
+        run: dotnet restore "$TEST_PROJECT" -p:Configuration="$CONFIG"
+
+      - name: NUnit / xUnit integration coverage (no build)
+        if: matrix.runner == 'coverlet'
+        env:
+          TEST_PROJECT: ${{ matrix.csproj }}
+          OUTPUT: ${{ matrix.coverage_file }}
+          EXCLUDES: ${{ matrix.excludes }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          RESULTS="$GITHUB_WORKSPACE/TestResults"
+          mkdir -p "$RESULTS"
+          FRAMEWORK=net11.0
+
+          # Same Coverlet settings as run-coverlet-project, with compilation disabled.
+          ARGS=(test "$TEST_PROJECT"
+            --framework "$FRAMEWORK"
+            -c "$CONFIG"
+            --no-build
+            --no-restore
+            --logger trx
+            -p:CollectCoverage=true
+            "-p:CoverletOutput=$RESULTS/$OUTPUT"
+            "-p:CoverletOutputFormat=$COVERAGE_FORMAT")
+          if [[ -n "$EXCLUDES" ]]; then
+            ARGS+=("-p:Exclude=${EXCLUDES//,/%2c}")
+          fi
+          dotnet "${ARGS[@]}"
+
+          SUFFIXED="$RESULTS/${OUTPUT%.*}.$FRAMEWORK.${OUTPUT##*.}"
+          if [[ -f "$SUFFIXED" ]]; then
+            mv "$SUFFIXED" "$RESULTS/$OUTPUT"
+          fi
+          if [[ ! -f "$RESULTS/$OUTPUT" ]]; then
+            echo "::error::coverage file not found at $RESULTS/$OUTPUT"
+            ls -la "$RESULTS"
+            exit 1
+          fi
+          echo "Coverage report: $RESULTS/$OUTPUT"
+
+      - uses: ./.github/actions/enable-test-report-upload
+        if: matrix.runner == 'tunit'
+
+      - name: xUnit v3 / TUnit integration coverage (downloaded DLL)
+        if: matrix.runner != 'coverlet'
+        uses: ./.github/actions/run-dotnet-dll-coverage
+        with:
+          search-root: ${{ matrix.root }}
+          dll-name: ${{ matrix.assembly }}.dll
+          runtimeconfig-name: ${{ matrix.assembly }}.runtimeconfig.json
+          runner-kind: ${{ matrix.runner }}
+          framework: net11.0
+          coverage-format: ${{ env.COVERAGE_FORMAT }}
+          results-directory: ${{ github.workspace }}/TestResults
+          coverage-output: ${{ github.workspace }}/TestResults/${{ matrix.coverage_file }}
+
+      - name: Upload integration coverage
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-library-${{ matrix.suite }}
+          path: TestResults/${{ matrix.coverage_file }}
+          if-no-files-found: error
+
+  generate-report:
+    name: Coverage reports
+    needs: [plan, build-and-unit, integration-test]
+    if: >-
+      ${{ always() && !cancelled() &&
+          needs.plan.result == 'success' &&
+          needs.build-and-unit.result == 'success' &&
+          (needs.integration-test.result == 'success' ||
+           (needs.plan.outputs.has_integration == 'false' && needs.integration-test.result == 'skipped')) }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-dotnet
+
+      - name: Download library coverage
+        if: needs.plan.outputs.has_library == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          pattern: coverage-library-*
+          path: TestResults/library
+          merge-multiple: true
+
+      - name: Download tool coverage
+        if: needs.plan.outputs.has_tool == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: coverage-tool-unit
+          path: TestResults/tool
+
+      - name: ReportGenerator (libraries)
+        if: needs.plan.outputs.has_library == 'true'
+        uses: danielpalme/ReportGenerator-GitHub-Action@5.6.4
+        with:
+          reports: TestResults/library/*.xml
+          targetdir: coveragereport/library
+          reporttypes: HtmlInline;Cobertura
+
+      - name: ReportGenerator (NuGet tool)
+        if: needs.plan.outputs.has_tool == 'true'
+        uses: danielpalme/ReportGenerator-GitHub-Action@5.6.4
+        with:
+          reports: TestResults/tool/*.xml
+          targetdir: coveragereport/tool
+          reporttypes: HtmlInline;Cobertura
+
+      # Benchmark reports are retained locally in GitHub Actions.
+      # The production workflow alone sends coverage to Codacy, avoiding duplicate uploads.
+
+      - name: Upload coverage reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: CoverageReport
+          path: coveragereport
+
+  # Intentionally no publish job, NuGet OIDC login, tags or schedule.
+  # This is an isolated timing experiment; nx-pipeline.yml remains authoritative.
