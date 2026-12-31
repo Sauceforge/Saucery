@@ -12,6 +12,14 @@
     "node": ">=22"
   },
   "devDependencies": {
-    "nx": "^24.2.1"
+    "nx": "24.2.1"
+  },
+  "overrides": {
+    "nx": {
+      "minimatch": "11.0.25"
+    }
+  },
+  "allowScripts": {
+    "nx": false
   }
 }
