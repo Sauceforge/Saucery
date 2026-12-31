@@ -66,14 +66,14 @@ test('unknown project names are rejected', () => {
   assert.throws(() => createPlan(['unknown']), /Unknown package project/);
 });
 
-test('GitHub Actions toolkit receives all plan outputs and the job summary', async () => {
+test('GitHub Actions toolkit receives all plan outputs and the job summary', async t => {
   for (const selected of [[], ['saucery-nuget'], ['saucery-core'], packages.map(p => p.name)]) {
     const outputs = new Map();
     let summary = '';
     let writes = 0;
     const core = {
       setOutput(key, value) { outputs.set(key, value); },
-      info() {},
+      info: t.mock.fn(),
       summary: {
         addRaw(value) { summary += value; return this; },
         async write() { writes++; },
@@ -86,6 +86,10 @@ test('GitHub Actions toolkit receives all plan outputs and the job summary', asy
         key, typeof value === 'object' ? JSON.stringify(value) : String(value),
       ])
     ));
+    assert.deepEqual(core.info.mock.calls.map(call => call.arguments), [
+      [`Affected packages: ${selected.join(', ') || '(none)'}`],
+      [JSON.stringify(expected, null, 2)],
+    ]);
     assert.match(summary, /^## Nx CI plan/);
     assert.ok(summary.includes(`Packages: ${expected.packages.include.map(p => p.package_id).join(', ') || 'none'}`));
     assert.ok(summary.includes(`Integration suites: ${expected.integration.include.map(s => s.suite).join(', ') || 'none'}`));
@@ -93,14 +97,30 @@ test('GitHub Actions toolkit receives all plan outputs and the job summary', asy
   }
 });
 
-test('failure writing the GitHub summary propagates to the workflow', async () => {
+test('failure writing the GitHub summary propagates to the workflow', async t => {
+  const summaryError = new Error('summary unavailable');
   const core = {
-    setOutput() {},
-    info() {},
+    setOutput: t.mock.fn(),
+    info: t.mock.fn(),
     summary: {
-      addRaw() { return this; },
-      async write() { throw new Error('summary unavailable'); },
+      addRaw: t.mock.fn(function () { return this; }),
+      write: t.mock.fn(() => Promise.reject(summaryError)),
     },
   };
-  await assert.rejects(runCiPlan(core, []), /summary unavailable/);
+
+  await assert.rejects(runCiPlan(core, []), error => error === summaryError);
+
+  const expected = createPlan([]);
+  assert.deepEqual(core.setOutput.mock.calls.map(call => call.arguments),
+    Object.entries(expected).map(([key, value]) => [
+      key, typeof value === 'object' ? JSON.stringify(value) : String(value),
+    ]));
+  assert.deepEqual(core.info.mock.calls.map(call => call.arguments), [
+    ['Affected packages: (none)'],
+    [JSON.stringify(expected, null, 2)],
+  ]);
+  assert.deepEqual(core.summary.addRaw.mock.calls.map(call => call.arguments), [
+    ['## Nx CI plan\n\nPackages: none\n\nIntegration suites: none\n'],
+  ]);
+  assert.equal(core.summary.write.mock.callCount(), 1);
 });
