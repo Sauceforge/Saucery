@@ -1,0 +1,6 @@
+{
+  "name": "saucery-tunit-tests",
+  "projectType": "library",
+  "sourceRoot": "src/Testing/TUnit",
+  "targets": {}
+}

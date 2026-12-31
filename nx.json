@@ -1,0 +1,38 @@
+{
+  "$schema": "./node_modules/nx/schemas/nx-schema.json",
+  "defaultBase": "master",
+  "neverConnectToCloud": true,
+  "namedInputs": {
+    "default": [
+      "{projectRoot}/**/*",
+      "sharedGlobals"
+    ],
+    "sharedGlobals": [
+      "{workspaceRoot}/Directory.Build.props",
+      "{workspaceRoot}/Directory.Build.targets",
+      "{workspaceRoot}/Directory.Packages.props",
+      "{workspaceRoot}/Saucery.slnx",
+      "{workspaceRoot}/nuget.config",
+      "{workspaceRoot}/global.json",
+      "{workspaceRoot}/.github/actions/**/*",
+      "{workspaceRoot}/.github/workflows/nx-pipeline.yml",
+      "{workspaceRoot}/tools/ci/**/*",
+      "{workspaceRoot}/nx.json",
+      "{workspaceRoot}/package.json",
+      "{workspaceRoot}/package-lock.json"
+    ]
+  },
+  "targetDefaults": {
+    "build-package": {
+      "cache": false,
+      "inputs": [
+        "default",
+        "^default"
+      ]
+    },
+    "build-solution": {
+      "cache": false
+    }
+  },
+  "analytics": false
+}

@@ -1,0 +1,21 @@
+{
+  "name": "saucery-xunit",
+  "projectType": "library",
+  "sourceRoot": "src/FrontEnd/Saucery.XUnit",
+  "tags": [
+    "nuget-package"
+  ],
+  "implicitDependencies": [
+    "saucery-core",
+    "saucery-xunit-tests"
+  ],
+  "targets": {
+    "build-package": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "dotnet build \"src/FrontEnd/Saucery.XUnit/Saucery.XUnit.csproj\" -c Release",
+        "cwd": "."
+      }
+    }
+  }
+}

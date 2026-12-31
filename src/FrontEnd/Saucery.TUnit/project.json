@@ -1,0 +1,21 @@
+{
+  "name": "saucery-tunit",
+  "projectType": "library",
+  "sourceRoot": "src/FrontEnd/Saucery.TUnit",
+  "tags": [
+    "nuget-package"
+  ],
+  "implicitDependencies": [
+    "saucery-core",
+    "saucery-tunit-tests"
+  ],
+  "targets": {
+    "build-package": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "dotnet build \"src/FrontEnd/Saucery.TUnit/Saucery.TUnit.csproj\" -c Release",
+        "cwd": "."
+      }
+    }
+  }
+}

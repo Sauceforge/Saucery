@@ -1,0 +1,6 @@
+{
+  "name": "saucery-xunit3-tests",
+  "projectType": "library",
+  "sourceRoot": "src/Testing/XUnit3",
+  "targets": {}
+}
