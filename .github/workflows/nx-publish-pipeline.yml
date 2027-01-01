@@ -1,0 +1,179 @@
+name: Saucery Nx Publish
+run-name: Publish ${{ inputs.package }} to NuGet
+
+on:
+  workflow_dispatch:
+    inputs:
+      package:
+        description: NuGet package to publish
+        type: choice
+        required: true
+        options:
+          - Saucery.Core
+          - Saucery
+          - Saucery.NuGet
+          - Saucery.TUnit
+          - Saucery.XUnit
+          - Saucery.XUnit.v3
+
+permissions:
+  contents: read
+
+env:
+  CONFIG: Release
+  NUPKG_DIR: out
+  NUGET_SOURCE: https://api.nuget.org/v3/index.json
+  NUGET_USER: fullcircle
+  DOTNET_VERSION: 11.0.x
+  PUBLISH_MODE: local-version-newer
+  NX_DAEMON: 'false'
+  NX_NO_CLOUD: 'true'
+  NX_CLOUD: 'false'
+
+jobs:
+  plan:
+    name: Select Nx package
+    runs-on: ubuntu-latest
+    outputs:
+      packages: ${{ steps.select.outputs.packages }}
+
+    steps:
+      - name: Require master for production publication
+        if: github.ref != 'refs/heads/master'
+        run: |
+          echo "::error::NuGet publication is allowed only from master."
+          exit 1
+
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install pinned Nx
+        run: npm ci --no-audit --no-fund
+
+      - name: Test CI planner
+        run: npm run test:ci-plan
+
+      - name: Resolve selected package from Nx
+        id: select
+        uses: actions/github-script@v9
+        env:
+          SELECTED_PACKAGE: ${{ inputs.package }}
+        with:
+          script: |
+            const { resolve } = require('node:path');
+            const { pathToFileURL } = require('node:url');
+            const { packages, selectProjects, createPlan } =
+              await import(pathToFileURL(resolve('tools/ci/plan.mjs')).href);
+
+            const selected = packages.find(p => p.package_id === process.env.SELECTED_PACKAGE);
+            if (!selected) {
+              throw new Error('Unknown NuGet package selection.');
+            }
+
+            const projects = selectProjects({ scope: selected.name });
+            const plan = createPlan(projects);
+            if (plan.packages.include.length !== 1 ||
+                plan.packages.include[0].package_id !== selected.package_id ||
+                !plan.packages.include[0].tag_prefix) {
+              throw new Error('Expected exactly one selected package with a tag prefix.');
+            }
+
+            core.setOutput('packages', JSON.stringify(plan.packages));
+            core.info(`Selected ${selected.package_id} (${selected.name}) with tag prefix ${selected.tag_prefix}.`);
+
+  publish:
+    name: Publish / ${{ matrix.package_id }}
+    needs: plan
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    environment: nuget-publish
+    permissions:
+      contents: write
+      id-token: write
+
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.packages) }}
+
+    # Share the existing automatic Nx pipeline's per-package publish lock.
+    concurrency:
+      group: nuget-publish-${{ matrix.name }}
+      cancel-in-progress: false
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: ./.github/actions/setup-dotnet
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Build, pack and publish selected package
+        id: publish
+        uses: ./.github/actions/publish-saucery-package
+        with:
+          project-path: ${{ matrix.csproj }}
+          package-id: ${{ matrix.package_id }}
+          configuration: ${{ env.CONFIG }}
+          nupkg-dir: ${{ env.NUPKG_DIR }}
+          nuget-source: ${{ env.NUGET_SOURCE }}
+          nuget-user: ${{ env.NUGET_USER }}
+          publish-mode: ${{ env.PUBLISH_MODE }}
+          tag-prefix: ${{ matrix.tag_prefix }}
+
+      - name: Verify published package tag
+        if: steps.publish.outputs.published == 'true'
+        shell: bash
+        env:
+          VERSION: ${{ steps.publish.outputs.version }}
+          TAG: ${{ steps.publish.outputs.tag }}
+          TAG_PREFIX: ${{ matrix.tag_prefix }}
+        run: |
+          set -euo pipefail
+
+          if [[ -z "$TAG_PREFIX" || -z "$VERSION" || "$TAG" != "${TAG_PREFIX}-${VERSION}" ]]; then
+            echo "::error::The published package did not return its expected tag."
+            exit 1
+          fi
+
+          ref="refs/tags/$TAG"
+          # Accept both lightweight and annotated tags, but require the exact published commit.
+          remote_refs=$(git ls-remote --exit-code --tags origin "$ref" "${ref}^{}")
+          tag_sha=$(awk -v ref="${ref}^{}" '$2 == ref { print $1; exit }' <<< "$remote_refs")
+          if [[ -z "$tag_sha" ]]; then
+            tag_sha=$(awk -v ref="$ref" '$2 == ref { print $1; exit }' <<< "$remote_refs")
+          fi
+
+          if [[ "$tag_sha" != "$GITHUB_SHA" ]]; then
+            echo "::error::Tag $TAG does not point to the published commit. Existing tags will not be changed."
+            exit 1
+          fi
+
+          echo "Verified tag $TAG at $GITHUB_SHA."
+
+      - name: Summarize publication
+        if: always()
+        shell: bash
+        env:
+          PACKAGE_ID: ${{ matrix.package_id }}
+          VERSION: ${{ steps.publish.outputs.version }}
+          SHOULD_PUBLISH: ${{ steps.publish.outputs.should-publish }}
+          PUBLISHED: ${{ steps.publish.outputs.published }}
+          TAG: ${{ steps.publish.outputs.tag }}
+        run: |
+          {
+            printf '## %s\n\n' "$PACKAGE_ID"
+            printf 'Version: %s\n\n' "${VERSION:-unknown}"
+            printf 'Eligible: %s\n\n' "${SHOULD_PUBLISH:-unknown}"
+            printf 'Published: %s\n\n' "${PUBLISHED:-false}"
+            printf 'Tag: %s\n' "${TAG:-none}"
+          } >> "$GITHUB_STEP_SUMMARY"

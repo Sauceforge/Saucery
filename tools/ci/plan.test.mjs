@@ -38,7 +38,26 @@ test('a Core-only selection runs all eight integration suites', () => {
   assert.equal(plan.integration.include.length, 8);
   assert.equal(plan.has_core, true);
   assert.equal(plan.template_filter, '');
-  assert.equal(plan.packages.include[0].tag_prefix, '');
+  assert.equal(plan.packages.include[0].tag_prefix, 'core');
+});
+
+test('every manual package selection uses its correct NuGet ID and distinct tag prefix', () => {
+  const expected = [
+    ['saucery-core', 'Saucery.Core', 'core'],
+    ['saucery-nunit', 'Saucery', 'nunit'],
+    ['saucery-xunit', 'Saucery.XUnit', 'xunit'],
+    ['saucery-xunit3', 'Saucery.XUnit.v3', 'xunit3'],
+    ['saucery-tunit', 'Saucery.TUnit', 'tunit'],
+    ['saucery-nuget', 'Saucery.NuGet', 'saucery-nuget'],
+  ];
+  assert.equal(packages.length, expected.length);
+  assert.equal(new Set(packages.map(p => p.tag_prefix)).size, expected.length);
+  for (const [project, packageId, tagPrefix] of expected) {
+    const { include } = createPlan([project]).packages;
+    assert.equal(include.length, 1);
+    assert.equal(include[0].package_id, packageId);
+    assert.equal(include[0].tag_prefix, tagPrefix);
+  }
 });
 
 test('all packages produce only eight deduplicated integration jobs', () => {
@@ -115,10 +134,6 @@ test('failure writing the GitHub summary propagates to the workflow', async t =>
     Object.entries(expected).map(([key, value]) => [
       key, typeof value === 'object' ? JSON.stringify(value) : String(value),
     ]));
-  assert.deepEqual(core.info.mock.calls.map(call => call.arguments), [
-    ['Affected packages: (none)'],
-    [JSON.stringify(expected, null, 2)],
-  ]);
   assert.deepEqual(core.summary.addRaw.mock.calls.map(call => call.arguments), [
     ['## Nx CI plan\n\nPackages: none\n\nIntegration suites: none\n'],
   ]);

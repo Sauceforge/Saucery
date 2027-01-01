@@ -10,7 +10,7 @@ const frameworks = [
 ];
 
 export const packages = [
-  { name: 'saucery-core', package_id: 'Saucery.Core', root: 'src/Core/Saucery.Core', csproj: 'src/Core/Saucery.Core/Saucery.Core.csproj', tag_prefix: '', framework: '' },
+  { name: 'saucery-core', package_id: 'Saucery.Core', root: 'src/Core/Saucery.Core', csproj: 'src/Core/Saucery.Core/Saucery.Core.csproj', tag_prefix: 'core', framework: '' },
   { name: 'saucery-nunit', package_id: 'Saucery', root: 'src/FrontEnd/Saucery', csproj: 'src/FrontEnd/Saucery/Saucery.csproj', tag_prefix: 'nunit', framework: 'NUnit' },
   { name: 'saucery-xunit', package_id: 'Saucery.XUnit', root: 'src/FrontEnd/Saucery.XUnit', csproj: 'src/FrontEnd/Saucery.XUnit/Saucery.XUnit.csproj', tag_prefix: 'xunit', framework: 'XUnit' },
   { name: 'saucery-xunit3', package_id: 'Saucery.XUnit.v3', root: 'src/FrontEnd/Saucery.XUnit3', csproj: 'src/FrontEnd/Saucery.XUnit3/Saucery.XUnit3.csproj', tag_prefix: 'xunit3', framework: 'XUnit3' },
