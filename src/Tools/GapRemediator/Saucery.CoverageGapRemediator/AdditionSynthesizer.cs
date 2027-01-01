@@ -56,7 +56,9 @@ internal static class AdditionSynthesizer
         {
             var identity = TargetIdentity(target);
             if (identity is null)
+            {
                 return $"No Saucery.Core declaration pattern exists for {target.Family} {target.Version}; only versioned iOS, Android, Windows and macOS platforms are synthesized.";
+            }
 
             _ = FindSibling(context, identity, target);
             return null;
@@ -77,7 +79,9 @@ internal static class AdditionSynthesizer
         };
 
         foreach (var file in SiblingCoreLines(context, identity, sibling).Select(x => x.Relative).Distinct())
+        {
             changes.Add(new(file, "Register", $"Clone {sibling.ProductType} registration for {identity.ProductType}."));
+        }
 
         changes.Add(new($"{RepositoryContext.TestsParentDirectory}/Saucery.Core.Tests*", "Add tests", $"Add {target.DisplayName} to the same test lists/rows that cover {sibling.Family} {sibling.Version}."));
         return changes;
@@ -114,22 +118,22 @@ internal static class AdditionSynthesizer
                 return new(PlatformRequirementKind.MobileMajorWildcard, family, prefix, major, major);
             }
 
-            if (Regex.IsMatch(version, @"^\d+\.\d+$"))
-                return new(PlatformRequirementKind.MobileExactVersion, family, prefix, version, RepositoryModel.VersionDigits(version));
-
-            return null;
+            return Regex.IsMatch(version, @"^\d+\.\d+$")
+                ? new(PlatformRequirementKind.MobileExactVersion, family, prefix, version, RepositoryModel.VersionDigits(version))
+                : null;
         }
 
         if (target.Family.Equals("Windows", StringComparison.OrdinalIgnoreCase) &&
             Regex.IsMatch(version, @"^\d+(?:\.\d+)?$"))
+        {
             return new(PlatformRequirementKind.DesktopPlatform, "Windows", "Windows", version, version.Replace(".", string.Empty));
+        }
 
-        if ((target.Family.Equals("macOS", StringComparison.OrdinalIgnoreCase) ||
+        return (target.Family.Equals("macOS", StringComparison.OrdinalIgnoreCase) ||
              target.Family.Equals("Mac", StringComparison.OrdinalIgnoreCase)) &&
-            Regex.IsMatch(version, @"^\d+$"))
-            return new(PlatformRequirementKind.DesktopPlatform, "macOS", "Mac", version, version);
-
-        return null;
+            Regex.IsMatch(version, @"^\d+$")
+            ? new(PlatformRequirementKind.DesktopPlatform, "macOS", "Mac", version, version)
+            : null;
     }
 
     /// <summary>Existing declarations of the same kind and family, read from DojoExtensions.</summary>
@@ -146,7 +150,10 @@ internal static class AdditionSynthesizer
             {
                 case PlatformRequirementKind.MobileExactVersion:
                     m = Regex.Match(line, $@"^\s*""{osLabel} (?<v>\d+\.\d+)""\s*=>\s*platforms\.GetPlatform<{like.TypePrefix}(?<d>\d+)Platform>");
-                    if (m.Success) result.Add(like with { Version = m.Groups["v"].Value, Digits = m.Groups["d"].Value });
+                    if (m.Success)
+                    {
+                        result.Add(like with { Version = m.Groups["v"].Value, Digits = m.Groups["d"].Value });
+                    }
                     break;
 
                 case PlatformRequirementKind.MobileMajorWildcard:
@@ -178,7 +185,9 @@ internal static class AdditionSynthesizer
             .ToArray();
 
         if (siblings.Length == 0)
+        {
             throw new InvalidDataException($"No existing {target.Family} {target.Kind} declaration in {DojoExtensions} to model {target.Family} {target.Version} on.");
+        }
 
         // A cloned desktop platform's browsers can only be narrowed to what Sauce offers, never
         // widened, so prefer a sibling that already supports every browser Sauce offers.
@@ -214,7 +223,9 @@ internal static class AdditionSynthesizer
             $"{target.TypePrefix}{target.Digits}");
 
         if (sibling.Constant is not null && target.Constant is not null)
+        {
             text = Regex.Replace(text, $@"\b{Regex.Escape(sibling.Constant)}\b", target.Constant);
+        }
 
         // Quoted version labels: "27.0" / "iOS 27.0" / "Linux 5.1" / "macOS 26" / "Mac 26".
         text = Regex.Replace(
@@ -241,7 +252,9 @@ internal static class AdditionSynthesizer
         };
 
         if (target.Kind == PlatformRequirementKind.DesktopPlatform)
+        {
             pairs.Add((sibling.BrowserCreatorType, target.BrowserCreatorType, "/Browsers/ConcreteCreators/"));
+        }
 
         var offered = OfferedBrowserConstants(context, discrepancy);
 
@@ -263,10 +276,14 @@ internal static class AdditionSynthesizer
 
             var source = Transform(changes.Read(siblingFile), target, sibling);
             if (offered is not null)
+            {
                 source = RestrictBrowsers(source, offered);
+            }
 
             if (siblingType == sibling.ProductType && ArmRequired(target) is { } armRequired)
+            {
                 source = SetArmRequired(source, armRequired);
+            }
 
             Console.WriteLine($"    Creating {targetFile} from {siblingFile}.");
             changes.Write(targetFile, source);
@@ -280,7 +297,9 @@ internal static class AdditionSynthesizer
     private static HashSet<string>? OfferedBrowserConstants(RepositoryContext context, CoverageDiscrepancy target)
     {
         if (target.Browsers.Count == 0)
+        {
             return null;
+        }
 
         var offered = new HashSet<string>(StringComparer.Ordinal);
         foreach (Match m in Regex.Matches(
@@ -290,7 +309,9 @@ internal static class AdditionSynthesizer
             // Exact match: Sauce api_names equal the primary constants ("MicrosoftEdge"), while
             // aliases such as BROWSER_EDGE_LOWER differ only by case and no platform lists them.
             if (target.Browsers.Any(b => b.Equals(m.Groups["value"].Value, StringComparison.Ordinal)))
+            {
                 offered.Add(m.Groups["name"].Value);
+            }
         }
 
         return offered;
@@ -341,7 +362,9 @@ internal static class AdditionSynthesizer
     {
         var call = source.IndexOf("PlatformBase(", StringComparison.Ordinal);
         if (call < 0)
+        {
             throw new InvalidDataException("Product class has no PlatformBase(...) base call to set isArmRequired on.");
+        }
 
         var open = call + "PlatformBase".Length;
         var args = new List<(int Start, int End)>();
@@ -372,7 +395,9 @@ internal static class AdditionSynthesizer
         }
 
         if (close < 0 || args.Count < 3 || args.Count > 6)
+        {
             throw new InvalidDataException($"Unexpected PlatformBase(...) call with {args.Count} arguments; cannot set isArmRequired.");
+        }
 
         string Arg(int index) => source[args[index].Start..args[index].End].Trim();
 
@@ -399,12 +424,16 @@ internal static class AdditionSynthesizer
         }
 
         if (args.Count < 6 || Arg(5) == "false")
+        {
             return source;
+        }
 
         // Drop isArmRequired, and any null! list placeholders left trailing before it.
         var keep = 5;
         while (keep > 3 && Arg(keep - 1) == "null!")
+        {
             keep--;
+        }
 
         return source[..args[keep - 1].End].TrimEnd() + source[close..];
     }
@@ -427,13 +456,17 @@ internal static class AdditionSynthesizer
             var relative = context.RelativeToSource(path);
             if (relative.Contains("/ConcreteProducts/", StringComparison.OrdinalIgnoreCase) ||
                 relative.Contains("/ConcreteCreators/", StringComparison.OrdinalIgnoreCase))
+            {
                 continue;
+            }
 
             var lines = File.ReadAllLines(path);
             for (var i = 0; i < lines.Length; i++)
             {
                 if (IsSiblingRegistration(lines[i], target, sibling))
+                {
                     yield return new(relative, i, lines[i]);
+                }
             }
         }
     }
@@ -442,7 +475,9 @@ internal static class AdditionSynthesizer
     {
         if (line.TrimStart().StartsWith("//", StringComparison.Ordinal) ||
             line.TrimStart().StartsWith("using ", StringComparison.Ordinal))
+        {
             return false;
+        }
 
         var referencesSibling =
             RealDeviceDeclarations.ContainsIdentifier(line, sibling.ProductType) ||
@@ -451,7 +486,9 @@ internal static class AdditionSynthesizer
             (sibling.Constant is not null && RealDeviceDeclarations.ContainsIdentifier(line, sibling.Constant));
 
         if (!referencesSibling)
+        {
             return false;
+        }
 
         return target.Kind switch
         {
@@ -476,11 +513,15 @@ internal static class AdditionSynthesizer
             {
                 var index = lines.FindIndex(l => l == site.Line.TrimEnd('\r'));
                 if (index < 0)
+                {
                     continue;
+                }
 
                 var transformed = Transform(lines[index], target, sibling);
                 if (transformed == lines[index])
+                {
                     continue;
+                }
 
                 var key = RegistrationKey(transformed);
                 if (lines.Any(l => RegistrationKey(l) == key))
@@ -509,7 +550,9 @@ internal static class AdditionSynthesizer
             }
 
             if (changed)
+            {
                 changes.Write(group.Key, string.Join(Environment.NewLine, lines));
+            }
         }
     }
 
@@ -519,11 +562,15 @@ internal static class AdditionSynthesizer
         var trimmed = line.Trim();
         var arrow = trimmed.IndexOf("=>", StringComparison.Ordinal);
         if (arrow > 0)
+        {
             return trimmed[..arrow].Trim();
+        }
 
         var constant = Regex.Match(trimmed, @"\bconst\s+\w+\s+(?<name>\w+)\s*=");
         if (constant.Success)
+        {
             return constant.Groups["name"].Value;
+        }
 
         return Regex.Replace(trimmed, @"(?:,|\s+or)\s*$", string.Empty).Trim();
     }
@@ -568,20 +615,26 @@ internal static class AdditionSynthesizer
                             AddCloneRow(lines, "SupportedTestCases", realCtor, target, device);
                         }
                         if (fileName == "PlatformDataClass.cs")
+                        {
                             AddCloneRow(lines, $"Real{target.TypePrefix}Devices", realCtor, target, device);
+                        }
                         break;
 
                     case PlatformRequirementKind.DesktopPlatform:
                         AddTypeOf(lines, "SupportedPlatformTypes", target, sibling);
                         AddTypeOf(lines, "PlatformsWithBrowsersTypes", target, sibling);
                         if (fileName.StartsWith("DesktopFactoryVersionTests", StringComparison.Ordinal))
+                        {
                             AddDesktopRow(context, lines, target, discrepancy);
+                        }
                         break;
                 }
 
                 var after = string.Join("\n", lines);
                 if (after == before)
+                {
                     continue;
+                }
 
                 var text = string.Join(Environment.NewLine, lines);
                 try
@@ -605,16 +658,22 @@ internal static class AdditionSynthesizer
         for (var i = 0; i < lines.Count; i++)
         {
             if (!Regex.IsMatch(lines[i], $@"\b(?:public|internal|private)\b.*\b{Regex.Escape(memberName)}\b\s*(?:=>|=|\{{|$)"))
+            {
                 continue;
+            }
 
             // A one-line member has no body lines to edit; don't run on into the next member.
             if (lines[i].TrimEnd().EndsWith(';'))
+            {
                 return (i + 1, i);
+            }
 
             for (var j = i + 1; j < lines.Count; j++)
             {
                 if (lines[j].TrimEnd().EndsWith(';'))
+                {
                     return (i + 1, j);
+                }
             }
         }
 
@@ -624,18 +683,24 @@ internal static class AdditionSynthesizer
     private static void AddTypeOf(List<string> lines, string memberName, PlatformIdentity target, PlatformIdentity sibling)
     {
         if (MemberRange(lines, memberName) is not { } range)
+        {
             return;
+        }
 
         var members = Enumerable.Range(range.Start, range.End - range.Start + 1).ToArray();
         if (members.Any(i => !lines[i].TrimStart().StartsWith("//", StringComparison.Ordinal) &&
                              lines[i].Contains($"typeof({target.ProductType})", StringComparison.Ordinal)))
+        {
             return;
+        }
 
         // Anchor on the sibling's entry (even a commented-out one); the sibling is only in lists
         // whose coverage the new platform should share.
         var anchor = members.FirstOrDefault(i => lines[i].Contains($"typeof({sibling.ProductType})", StringComparison.Ordinal), -1);
         if (anchor < 0)
+        {
             return;
+        }
 
         var indent = Regex.Match(lines[anchor], @"^\s*").Value;
         lines.Insert(anchor, $"{indent}typeof({target.ProductType}),");
@@ -659,17 +724,25 @@ internal static class AdditionSynthesizer
             var isList = VersionListLine.IsMatch(line) ||
                          Regex.IsMatch(line, @"(?:\[|new\[\]\s*\{)\s*""\d") && Regex.Matches(line, @"""[^""]*""").All(m => Regex.IsMatch(m.Value, @"^""\d+(?:\.\d+)?""$"));
             if (!isList)
+            {
                 continue;
+            }
 
             if (line.Contains($"\"{target.Literal}\"", StringComparison.Ordinal))
+            {
                 return;
+            }
 
             foreach (Match m in Regex.Matches(line, literalPattern))
+            {
                 candidates.Add((i, m.Value, double.Parse(m.Groups["v"].Value, CultureInfo.InvariantCulture)));
+            }
         }
 
         if (candidates.All(c => c.Literal != $"\"{sibling.Literal}\""))
+        {
             return;
+        }
 
         var nearest = candidates.OrderBy(c => Math.Abs(c.Number - target.Number)).ThenByDescending(c => c.Number).First();
         var lineText = lines[nearest.Line];
@@ -703,19 +776,27 @@ internal static class AdditionSynthesizer
 
             var version = Regex.Matches(line, @"""(?<v>\d+(?:\.\d+)?)""").LastOrDefault();
             if (version is null)
+            {
                 continue;
+            }
 
             if (version.Groups["v"].Value == target.Literal)
+            {
                 return;
+            }
 
             rows.Add((i, version.Groups["v"].Value, double.Parse(version.Groups["v"].Value, CultureInfo.InvariantCulture)));
         }
 
         if (templateVersion is not null)
+        {
             rows.RemoveAll(r => r.Version != templateVersion);
+        }
 
         if (rows.Count == 0)
+        {
             return;
+        }
 
         var template = rows.OrderBy(r => Math.Abs(r.Number - target.Number)).ThenByDescending(r => r.Number).First();
         var row = lines[template.Index];
@@ -736,7 +817,9 @@ internal static class AdditionSynthesizer
     private static void AddDesktopRow(RepositoryContext context, List<string> lines, PlatformIdentity target, CoverageDiscrepancy discrepancy)
     {
         if (MemberRange(lines, "SupportedTestCases") is not { } range)
+        {
             return;
+        }
 
         var familyConstant = $"PLATFORM_{target.TypePrefix.ToUpperInvariant()}_";
         var rows = Enumerable.Range(range.Start, range.End - range.Start + 1)
@@ -745,11 +828,15 @@ internal static class AdditionSynthesizer
             .ToArray();
 
         if (rows.Any(i => RealDeviceDeclarations.ContainsIdentifier(lines[i], target.Constant!)))
+        {
             return;
+        }
 
         var template = rows.FirstOrDefault(i => lines[i].Contains(familyConstant, StringComparison.Ordinal), rows.FirstOrDefault(-1));
         if (template < 0)
+        {
             return;
+        }
 
         var offered = OfferedBrowserConstants(context, discrepancy);
         var browser = PreferredBrowsers.FirstOrDefault(b => offered is null || offered.Contains(b)) ?? "BROWSER_CHROME";

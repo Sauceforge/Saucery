@@ -45,7 +45,10 @@ internal sealed record Options(
             }
         }
 
-        if(maxRepairPasses < 1) throw new ArgumentOutOfRangeException(nameof(maxRepairPasses));
+        if(maxRepairPasses < 1) {
+            throw new ArgumentOutOfRangeException(nameof(maxRepairPasses));
+        }
+
         return new(repoRoot, report, apply, allowObsoleteRemoval, skipValidation, keepChanges,
             verifyReporter, maxRepairPasses, planJson, planMarkdown);
     }

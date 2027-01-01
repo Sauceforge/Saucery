@@ -87,10 +87,14 @@ internal sealed class RepositoryValidator
                 .ToArray();
 
             if(reporterVerifiedTargets.Length > 0)
+            {
                 messages.Add("Reporter verification: PASS. All targeted missing-platform discrepancies disappeared.");
+            }
 
             if(obsoleteTargets.Length > 0)
+            {
                 messages.Add($"Reporter verification: {obsoleteTargets.Length} obsolete candidate(s) are compile-validated only and will not be retried based on reporter output.");
+            }
         }
         else
         {
@@ -149,11 +153,15 @@ internal sealed class RepositoryValidator
     private static bool ContainsFailedTestResult(string output)
     {
         if(string.IsNullOrWhiteSpace(output))
+        {
             return false;
+        }
 
         // Direct assertion failures.
         if(output.Contains("Shouldly.ShouldAssertException", StringComparison.Ordinal))
+        {
             return true;
+        }
 
         var xunitAssertion =
             output.Contains("Assert.Equal() Failure", StringComparison.Ordinal) ||
@@ -166,18 +174,24 @@ internal sealed class RepositoryValidator
             output.Contains("Assert.Throws() Failure", StringComparison.Ordinal);
 
         if(xunitAssertion)
+        {
             return true;
+        }
 
         // Microsoft.Testing.Platform summary.
         if(output.Contains("Test run summary: Failed!", StringComparison.OrdinalIgnoreCase))
+        {
             return true;
+        }
 
         // MTP summary can be rendered as "failed: 2". Treat any non-zero failure
         // count as authoritative regardless of the outer dotnet process exit code.
         if(Regex.IsMatch(
             output,
             @"(?im)^\s*failed:\s*[1-9]\d*\s*$"))
+        {
             return true;
+        }
 
         // Individual test failure lines emitted by xUnit.v3/MTP.
         if(Regex.IsMatch(
@@ -195,7 +209,10 @@ internal sealed class RepositoryValidator
 
     private static bool IsExternalSauceInfrastructureFailure(string output)
     {
-        if(string.IsNullOrWhiteSpace(output)) return false;
+        if(string.IsNullOrWhiteSpace(output))
+        {
+            return false;
+        }
 
         var sauceAcquirer =
             output.Contains("SauceLabsRealDeviceAcquirer.AcquireRealDevicePlatforms", StringComparison.Ordinal) ||
@@ -244,7 +261,10 @@ internal static class ProcessRunner
             UseShellExecute = false,
             CreateNoWindow = true
         };
-        foreach(var argument in arguments) startInfo.ArgumentList.Add(argument);
+        foreach(var argument in arguments)
+        {
+            startInfo.ArgumentList.Add(argument);
+        }
         using var process = new Process { StartInfo = startInfo };
         process.Start();
         var stdout = process.StandardOutput.ReadToEndAsync(cancellationToken);

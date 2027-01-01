@@ -46,7 +46,9 @@ internal sealed class FixtureRepository : IDisposable
         var lines = Read(relativePath).Split('\n');
         var start = Array.FindIndex(lines, l => Regex.IsMatch(l, $@"\b{memberName}\b") && Regex.IsMatch(l, @"\b(public|internal|private)\b"));
         if (start < 0)
+        {
             throw new InvalidOperationException($"{memberName} not found in {relativePath}.");
+        }
 
         var end = Array.FindIndex(lines, start + 1, l => l.TrimEnd().EndsWith(';'));
         return string.Join('\n', lines[start..(end + 1)]);
@@ -55,7 +57,9 @@ internal sealed class FixtureRepository : IDisposable
     public void Dispose()
     {
         if (Directory.Exists(Root))
+        {
             Directory.Delete(Root, recursive: true);
+        }
     }
 
     private void Write(string relativePath, string content)

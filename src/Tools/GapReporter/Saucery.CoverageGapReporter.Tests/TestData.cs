@@ -38,6 +38,8 @@ internal sealed class SourceFolder : IDisposable
     public void Dispose()
     {
         if (Directory.Exists(Root))
+        {
             Directory.Delete(Root, recursive: true);
+        }
     }
 }

@@ -30,12 +30,18 @@ internal sealed class RepositoryModel
         {
             var source = File.ReadAllText(productFile);
             var typeMatch = Regex.Match(source, @"\bclass\s+(?<type>[A-Za-z_][A-Za-z0-9_]*Platform)\b");
-            if(!typeMatch.Success) continue;
+            if(!typeMatch.Success)
+            {
+                continue;
+            }
 
             var productType = typeMatch.Groups["type"].Value;
             var stem = productType[..^"Platform".Length];
             var stemMatch = Regex.Match(stem, @"^(?<prefix>[A-Za-z_]+?)(?<digits>\d+)?$");
-            if(!stemMatch.Success) continue;
+            if(!stemMatch.Success)
+            {
+                continue;
+            }
 
             var prefix = stemMatch.Groups["prefix"].Value;
             var digits = stemMatch.Groups["digits"].Value;
@@ -64,7 +70,10 @@ internal sealed class RepositoryModel
     public PlatformPrototype FindBestAnalogue(CoverageDiscrepancy target)
     {
         var candidates = Prototypes.Where(p => KindCompatible(p, target)).ToArray();
-        if(candidates.Length == 0) throw new InvalidDataException($"No repository prototype can model {target.DisplayName}.");
+        if(candidates.Length == 0)
+        {
+            throw new InvalidDataException($"No repository prototype can model {target.DisplayName}.");
+        }
 
         var targetNumber = VersionNumber(target.Version);
         var targetIsVersioned = !string.IsNullOrWhiteSpace(target.Version);
@@ -88,7 +97,9 @@ internal sealed class RepositoryModel
             .ToArray();
 
         if(candidates.Length == 0)
+        {
             throw new InvalidDataException($"No repository prototype matches obsolete platform {target.DisplayName}.");
+        }
 
         var targetMajor = Major(target.Version);
         var targetNumber = VersionNumber(target.Version);
@@ -107,10 +118,14 @@ internal sealed class RepositoryModel
             .First();
 
         if(wildcard && Major(best.Version) != targetMajor)
+        {
             throw new InvalidDataException($"No repository prototype matches obsolete major version {target.DisplayName}.");
+        }
 
         if(!wildcard && !VersionsEquivalent(best.Version, target.Version))
+        {
             throw new InvalidDataException($"No repository prototype matches obsolete exact version {target.DisplayName}.");
+        }
 
         return best;
     }
@@ -125,13 +140,12 @@ internal sealed class RepositoryModel
                 .Trim()
                 .Replace(".x", ".0", StringComparison.OrdinalIgnoreCase);
 
-        if(double.TryParse(NormalizeVersion(a), System.Globalization.NumberStyles.Number,
+        return double.TryParse(NormalizeVersion(a), System.Globalization.NumberStyles.Number,
             System.Globalization.CultureInfo.InvariantCulture, out var av) &&
            double.TryParse(NormalizeVersion(b), System.Globalization.NumberStyles.Number,
-            System.Globalization.CultureInfo.InvariantCulture, out var bv))
-            return Math.Abs(av - bv) < 0.0001;
-
-        return NormalizeVersion(a).Equals(NormalizeVersion(b), StringComparison.OrdinalIgnoreCase);
+            System.Globalization.CultureInfo.InvariantCulture, out var bv)
+            ? Math.Abs(av - bv) < 0.0001
+            : NormalizeVersion(a).Equals(NormalizeVersion(b), StringComparison.OrdinalIgnoreCase);
     }
 
     public IEnumerable<RegistrationSite> FindTargetSites(CoverageDiscrepancy discrepancy)
@@ -140,16 +154,19 @@ internal sealed class RepositoryModel
         foreach(var (file, fileLines) in lines)
         {
             for(var i = 0; i < fileLines.Length; i++)
+            {
                 if(tokens.Any(t => fileLines[i].Contains(t, StringComparison.OrdinalIgnoreCase)))
+                {
                     yield return new RegistrationSite(file, i, fileLines[i]);
+                }
+            }
         }
     }
 
-    private static bool KindCompatible(PlatformPrototype p, CoverageDiscrepancy target)
-    {
-        if(target.Kind == PlatformRequirementKind.DesktopPlatform) return p.Kind == PlatformRequirementKind.DesktopPlatform;
-        return p.Family is "Android" or "iOS" || p.Kind == PlatformRequirementKind.MobileExactVersion;
-    }
+    private static bool KindCompatible(PlatformPrototype p, CoverageDiscrepancy target) 
+        => target.Kind == PlatformRequirementKind.DesktopPlatform
+            ? p.Kind == PlatformRequirementKind.DesktopPlatform
+            : p.Family is "Android" or "iOS" || p.Kind == PlatformRequirementKind.MobileExactVersion;
 
     private static bool FamilyEquivalent(string a, string b) => Normalize(a) == Normalize(b);
     private static string Normalize(string value) => Regex.Replace(value, "[^A-Za-z0-9]", "").ToUpperInvariant();
@@ -192,14 +209,19 @@ internal sealed class RepositoryModel
         {
             if(file.Contains("/ConcreteProducts/", StringComparison.OrdinalIgnoreCase) ||
                file.Contains("/ConcreteCreators/", StringComparison.OrdinalIgnoreCase) ||
-               file.Contains("/Browsers/ConcreteCreators/", StringComparison.OrdinalIgnoreCase)) continue;
+               file.Contains("/Browsers/ConcreteCreators/", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
 
             var isTestFile = file.StartsWith(RepositoryContext.TestsDirectory, StringComparison.OrdinalIgnoreCase);
 
             for(var i = 0; i < lines.Length; i++)
             {
                 if(helperRanges.TryGetValue(file, out var ranges) && ranges.Any(r => i >= r.StartLine && i <= r.EndLine))
+                {
                     continue;
+                }
 
                 var line = lines[i];
                 var direct = line.Contains(productType, StringComparison.Ordinal) ||
@@ -226,7 +248,9 @@ internal sealed class RepositoryModel
                                      line.Contains("Device", StringComparison.OrdinalIgnoreCase));
 
                 if(direct || helperInvocation || semanticTest || versionedTest)
+                {
                     result.Add(new RegistrationSite(file, i, line));
+                }
             }
         }
         return result;
@@ -234,33 +258,40 @@ internal sealed class RepositoryModel
 
     private static string InferVersion(IReadOnlyList<RegistrationSite> refs, string prefix, string digits)
     {
-        if(string.IsNullOrEmpty(digits)) return string.Empty;
+        if(string.IsNullOrEmpty(digits))
+        {
+            return string.Empty;
+        }
         var quoted = refs.SelectMany(r => Regex.Matches(r.Line, "\\\"(?<v>\\d+(?:\\.\\d+)?)(?:\\.x)?\\\"").Select(m => m.Groups["v"].Value))
             .Where(v => VersionDigits(v) == digits || v.Split('.')[0] == digits)
             .OrderByDescending(v => v.Contains('.'))
             .FirstOrDefault();
-        if(quoted is not null) return quoted.Contains('.') ? quoted : quoted + (prefix is "IOS" or "Android" ? ".0" : "");
-        return DecodeDigits(prefix, digits);
+        
+        return quoted is not null
+            ? quoted.Contains('.') ? quoted : quoted + (prefix is "IOS" or "Android" ? ".0" : "")
+            : DecodeDigits(prefix, digits);
     }
 
-    private static string DecodeDigits(string prefix, string digits)
-    {
-        if(prefix is "IOS" or "Android")
-        {
-            if(digits.Length >= 3) return digits[..^1] + "." + digits[^1];
-            if(digits is "51" or "71" or "81") return digits[0] + "." + digits[1];
-            return digits + ".0";
-        }
-        if(prefix.Equals("Windows", StringComparison.OrdinalIgnoreCase) && digits == "81") return "8.1";
-        return digits;
-    }
+    private static string DecodeDigits(string prefix, string digits) 
+        => prefix is "IOS" or "Android"
+            ? digits.Length >= 3
+                ? digits[..^1] + "." + digits[^1]
+                : digits is "51" or "71" or "81"
+                    ? digits[0] + "." + digits[1]
+                    : digits + ".0"
+            : prefix.Equals("Windows", StringComparison.OrdinalIgnoreCase) &&
+               digits == "81"
+                ? "8.1"
+                : digits;
 
     internal static string VersionDigits(string version)
     {
         var clean = version.Trim().Replace(".x", "", StringComparison.OrdinalIgnoreCase);
         var parts = clean.Split('.', StringSplitOptions.RemoveEmptyEntries);
-        if(parts.Length == 0) return string.Empty;
-        return parts.Length == 1 || parts[1] == "0" ? parts[0] : parts[0] + parts[1];
+        
+        return parts.Length == 0 
+            ? string.Empty 
+            : parts.Length == 1 || parts[1] == "0" ? parts[0] : parts[0] + parts[1];
     }
 
     internal static double VersionNumber(string version)
@@ -276,8 +307,15 @@ internal sealed class RepositoryModel
         {
             for(var i = 0; i < lines.Length; i++)
             {
-                if(!lines[i].Contains(prefix, StringComparison.OrdinalIgnoreCase) && !lines[i].Contains(family, StringComparison.OrdinalIgnoreCase)) continue;
-                if(!Regex.IsMatch(lines[i], @"\b(?:private|internal|public)\s+static\b") || !lines[i].Contains('(')) continue;
+                if(!lines[i].Contains(prefix, StringComparison.OrdinalIgnoreCase) && !lines[i].Contains(family, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                if(!Regex.IsMatch(lines[i], @"\b(?:private|internal|public)\s+static\b") || !lines[i].Contains('('))
+                {
+                    continue;
+                }
                 var end = FindMethodEnd(lines, i);
                 result.Add(new MethodSite(file, i, end, string.Join(Environment.NewLine, lines[i..(end + 1)])));
                 i = end;
@@ -290,7 +328,13 @@ internal sealed class RepositoryModel
     {
         if(lines[start].Contains("=>"))
         {
-            for(var i = start; i < lines.Length; i++) if(lines[i].TrimEnd().EndsWith(';')) return i;
+            for(var i = start; i < lines.Length; i++)
+            {
+                if(lines[i].TrimEnd().EndsWith(';'))
+                {
+                    return i;
+                }
+            }
             return start;
         }
 
@@ -299,9 +343,15 @@ internal sealed class RepositoryModel
         for(var i = start; i < lines.Length; i++)
         {
             depth += lines[i].Count(c => c == '{');
-            if(lines[i].Contains('{')) opened = true;
+            if(lines[i].Contains('{'))
+            {
+                opened = true;
+            }
             depth -= lines[i].Count(c => c == '}');
-            if(opened && depth <= 0) return i;
+            if(opened && depth <= 0)
+            {
+                return i;
+            }
         }
         return start;
     }
@@ -310,8 +360,14 @@ internal sealed class RepositoryModel
     {
         yield return d.Family;
         yield return d.DisplayName;
-        if(!string.IsNullOrEmpty(d.Version)) yield return d.Version.Replace(".x", "", StringComparison.OrdinalIgnoreCase);
+        if(!string.IsNullOrEmpty(d.Version))
+        {
+            yield return d.Version.Replace(".x", "", StringComparison.OrdinalIgnoreCase);
+        }
         var id = Regex.Replace(d.Family, "[^A-Za-z0-9]", "");
-        if(id.Length > 0) yield return id;
+        if(id.Length > 0)
+        {
+            yield return id;
+        }
     }
 }

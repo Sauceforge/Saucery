@@ -16,11 +16,15 @@ internal static class RepositoryLocator
         }
 
         foreach(var start in new[] { Directory.GetCurrentDirectory(), AppContext.BaseDirectory }.Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
             for(var dir = new DirectoryInfo(start); dir is not null; dir = dir.Parent)
+            {
                 if (IsRoot(dir.FullName))
                 {
                     return dir.FullName;
                 }
+            }
+        }
 
         throw new DirectoryNotFoundException($"Could not locate a Saucery repository root containing {RepositoryContext.SourceDirectory}/{RepositoryContext.CoreDirectory} and {RepositoryContext.SourceDirectory}/{RepositoryContext.TestsDirectory}. Supply --repo-root <path>.");
     }
@@ -85,7 +89,10 @@ internal sealed class RepositoryTransaction
     public void Capture(string path)
     {
         path = Path.GetFullPath(path);
-        if(!originals.ContainsKey(path)) originals[path] = File.Exists(path) ? File.ReadAllBytes(path) : null;
+        if(!originals.ContainsKey(path))
+        {
+            originals[path] = File.Exists(path) ? File.ReadAllBytes(path) : null;
+        }
     }
 
     public void WriteText(string path, string text)
@@ -98,16 +105,29 @@ internal sealed class RepositoryTransaction
     public void Delete(string path)
     {
         Capture(path);
-        if(File.Exists(path)) File.Delete(path);
+        if(File.Exists(path))
+        {
+            File.Delete(path);
+        }
     }
 
-    public void Rollback()
-    {
-        if(completed) return;
+    public void Rollback() {
+        if(completed) {
+            return;
+        }
+
         foreach(var (path, bytes) in originals.Reverse())
         {
-            if(bytes is null) { if(File.Exists(path)) File.Delete(path); }
-            else { Directory.CreateDirectory(Path.GetDirectoryName(path)!); File.WriteAllBytes(path, bytes); }
+            if(bytes is null)
+            {
+                if(File.Exists(path))
+                {
+                    File.Delete(path);
+                }
+            }
+            else { 
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!); File.WriteAllBytes(path, bytes); 
+            }
         }
         completed = true;
     }
@@ -131,9 +151,15 @@ internal sealed class ChangeCollector(RepositoryContext context, RepositoryTrans
     {
         var path = context.PathFromSource(relative);
         var existed = File.Exists(path);
-        if(path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)) CSharpGuard.AssertValid(content, path);
+        if(path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
+        {
+            CSharpGuard.AssertValid(content, path);
+        }
         var old = existed ? File.ReadAllText(path) : null;
-        if(old == content) return;
+        if(old == content)
+        {
+            return;
+        }
         transaction.WriteText(path, content);
         (existed ? changed : created).Add(context.RelativeToSource(path));
     }
@@ -141,14 +167,20 @@ internal sealed class ChangeCollector(RepositoryContext context, RepositoryTrans
     public void Modify(string relative, Func<string, string> edit)
     {
         var path = context.PathFromSource(relative);
-        if(!File.Exists(path)) throw new FileNotFoundException($"Required source file was not found: {relative}", path);
+        if(!File.Exists(path))
+        {
+            throw new FileNotFoundException($"Required source file was not found: {relative}", path);
+        }
         Write(relative, edit(File.ReadAllText(path)));
     }
 
     public void Delete(string relative)
     {
         var path = context.PathFromSource(relative);
-        if(!File.Exists(path)) return;
+        if(!File.Exists(path))
+        {
+            return;
+        }
         transaction.Delete(path);
         deleted.Add(context.RelativeToSource(path));
     }
@@ -159,6 +191,9 @@ internal static class CSharpGuard
     public static void AssertValid(string source, string file)
     {
         var errors = CSharpSyntaxTree.ParseText(source, path: file).GetDiagnostics().Where(x => x.Severity == DiagnosticSeverity.Error).ToArray();
-        if(errors.Length > 0) throw new InvalidDataException($"Generated invalid C# in {file}:{Environment.NewLine}{string.Join(Environment.NewLine, errors)}");
+        if(errors.Length > 0)
+        {
+            throw new InvalidDataException($"Generated invalid C# in {file}:{Environment.NewLine}{string.Join(Environment.NewLine, errors)}");
+        }
     }
 }

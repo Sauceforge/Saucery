@@ -59,7 +59,10 @@ internal sealed class GenericRemediationEngine
             transaction.Capture(Path.Combine(context.Root, "saucery-functional-platform-coverage-gaps.txt"));
             var validation = await new RepositoryValidator().ValidateAsync(context, pending, options);
             messages.AddRange(validation.Messages.Select(x => $"Pass {pass}: {x}"));
-            foreach(var message in validation.Messages) Console.WriteLine(message);
+            foreach(var message in validation.Messages)
+            {
+                Console.WriteLine(message);
+            }
 
             if(validation.Success)
             {
@@ -240,9 +243,11 @@ internal static class MissingSynthesizer
             }
         }
         foreach(var registration in source.Registrations)
+        {
             foreach(Match match in Regex.Matches(registration.Line, @"SauceryConstants\.(?<name>[A-Z][A-Z0-9_]*)")) {
                 referencedConstants.Add(match.Groups["name"].Value);
             }
+        }
 
         const string constantsFile = "Core/Saucery.Core/Util/SauceryConstants.cs";
         changes.Modify(constantsFile, text =>
@@ -1458,12 +1463,14 @@ internal static class ObsoleteSynthesizer
         int removedRows)
     {
         foreach(var methodName in CountTestMethodNames(target))
+        {
             AdjustSingleCountAssertion(
                 context,
                 changes,
                 testRoot,
                 methodName,
                 removedRows);
+        }
     }
 
     private static void AdjustSingleCountAssertion(

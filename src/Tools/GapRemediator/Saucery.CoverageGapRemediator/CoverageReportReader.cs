@@ -219,27 +219,37 @@ internal static class CoverageReportReader
         return -1;
     }
 
-    private static string InferFamily(string displayName)
-    {
-        if (displayName.StartsWith("Android ", StringComparison.OrdinalIgnoreCase)) return "Android";
-        if (displayName.StartsWith("iOS ", StringComparison.OrdinalIgnoreCase)) return "iOS";
-        if (displayName.StartsWith("Mac ", StringComparison.OrdinalIgnoreCase) ||
-            displayName.StartsWith("macOS ", StringComparison.OrdinalIgnoreCase)) return "macOS";
-        if (displayName.StartsWith("Windows ", StringComparison.OrdinalIgnoreCase)) return "Windows";
-        if (displayName.Equals("Linux", StringComparison.OrdinalIgnoreCase) ||
-            displayName.StartsWith("Linux ", StringComparison.OrdinalIgnoreCase)) return "Linux";
-        if (displayName.Equals("ChromiumOS", StringComparison.OrdinalIgnoreCase) ||
-            displayName.Equals("ChromeOS", StringComparison.OrdinalIgnoreCase)) return "ChromiumOS";
-        return Regex.Match(displayName, @"^\S+").Value;
-    }
+    private static string InferFamily(string displayName) 
+        => displayName.StartsWith("Android ", StringComparison.OrdinalIgnoreCase)
+            ? "Android"
+            : displayName.StartsWith("iOS ", StringComparison.OrdinalIgnoreCase)
+                ? "iOS"
+                : displayName.StartsWith("Mac ", StringComparison.OrdinalIgnoreCase) ||
+                  displayName.StartsWith("macOS ", StringComparison.OrdinalIgnoreCase)
+                    ? "macOS"
+                    : displayName.StartsWith("Windows ", StringComparison.OrdinalIgnoreCase)
+                        ? "Windows"
+                        : displayName.Equals("Linux", StringComparison.OrdinalIgnoreCase) ||
+                          displayName.StartsWith("Linux ", StringComparison.OrdinalIgnoreCase)
+                            ? "Linux"
+                            : displayName.Equals("ChromiumOS", StringComparison.OrdinalIgnoreCase) ||
+                              displayName.Equals("ChromeOS", StringComparison.OrdinalIgnoreCase)
+                                ? "ChromiumOS"
+                                : Regex.Match(displayName, @"^\S+").Value;
 
     private static string InferVersion(string displayName)
     {
         var wildcard = Regex.Match(displayName, @"(?<version>\d+\.x)\s*$", RegexOptions.IgnoreCase);
-        if (wildcard.Success) return wildcard.Groups["version"].Value;
+        if (wildcard.Success)
+        {
+            return wildcard.Groups["version"].Value;
+        }
 
         var parenthesized = Regex.Match(displayName, @"\((?<version>\d+(?:\.\d+)*)\)\s*$");
-        if (parenthesized.Success) return parenthesized.Groups["version"].Value;
+        if (parenthesized.Success)
+        {
+            return parenthesized.Groups["version"].Value;
+        }
 
         var trailing = Regex.Match(displayName, @"(?<version>\d+(?:\.\d+)*)\s*$");
         return trailing.Success ? trailing.Groups["version"].Value : string.Empty;

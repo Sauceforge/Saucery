@@ -319,11 +319,17 @@ public sealed class CsprojUpdater(INuGetApiClient apiClient) {
 
         var merged = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         if(cliExclusions is not null) {
-            foreach(var e in cliExclusions) merged.Add(e);
+            foreach(var e in cliExclusions)
+            {
+                merged.Add(e);
+            }
         }
 
         if(projectExclusions is not null) {
-            foreach(var e in projectExclusions) merged.Add(e);
+            foreach(var e in projectExclusions)
+            {
+                merged.Add(e);
+            }
         }
 
         return [.. merged];

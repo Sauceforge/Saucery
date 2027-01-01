@@ -17,7 +17,10 @@ internal static class Program
             Console.WriteLine($"Remediator build: {Build}");
             Console.WriteLine($"Repository: {repoRoot}");
             Console.WriteLine($"Report: {reportPath}");
-            if(!File.Exists(reportPath)) throw new FileNotFoundException("Coverage report was not found.", reportPath);
+            if(!File.Exists(reportPath))
+            {
+                throw new FileNotFoundException("Coverage report was not found.", reportPath);
+            }
 
             var discrepancies = await CoverageReportReader.ReadAsync(reportPath);
             Console.WriteLine($"Discrepancies read: {discrepancies.Count:N0}");
@@ -47,7 +50,10 @@ internal static class Program
             }
             catch
             {
-                if(!options.KeepChangesOnValidationFailure) transaction.Rollback();
+                if(!options.KeepChangesOnValidationFailure)
+                {
+                    transaction.Rollback();
+                }
                 throw;
             }
         }
@@ -75,12 +81,20 @@ internal static class PlanWriter
         md.AppendLine("This plan is inferred from the current repository structure. It does not select a hard-coded per-platform remediation strategy.\n");
         md.AppendLine("| Discrepancy | Disposition | Inference |\n| --- | --- | --- |");
         foreach(var item in plan.Items)
+        {
             md.AppendLine($"| {Escape(item.Discrepancy.DisplayName)} ({item.Discrepancy.Type}) | {item.Disposition} | {Escape(item.Summary)} |");
+        }
         foreach(var item in plan.Items)
         {
             md.AppendLine($"\n## {item.Discrepancy.Type}: {item.Discrepancy.DisplayName}\n\n{item.Summary}\n");
-            foreach(var change in item.PlannedChanges) md.AppendLine($"- **{change.ChangeType}** `{change.Path}` — {change.Description}");
-            foreach(var warning in item.Warnings) md.AppendLine($"- ⚠ {warning}");
+            foreach(var change in item.PlannedChanges)
+            {
+                md.AppendLine($"- **{change.ChangeType}** `{change.Path}` — {change.Description}");
+            }
+            foreach(var warning in item.Warnings)
+            {
+                md.AppendLine($"- ⚠ {warning}");
+            }
         }
         await File.WriteAllTextAsync(markdownPath, md.ToString(), new UTF8Encoding(false));
     }
