@@ -1,6 +1,12 @@
 # Saucery
 
-![Saucery](/src/Core/Saucery.Core/Images/Saucery.Core.png)
+<!-- markdownlint-disable MD033 -->
+
+<p align="center">
+  <img src="/src/Core/Saucery.Core/Images/Saucery.Core.png" alt="Saucery" width="200">
+</p>
+
+<!-- markdownlint-enable MD033 -->
 
 **Automated testing made more awesome**
 
