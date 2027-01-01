@@ -2,5 +2,22 @@
   "name": "saucery-nunit-tests",
   "projectType": "library",
   "sourceRoot": "src/Testing/NUnit",
-  "targets": {}
+  "targets": {
+    "test-external-standard": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "dotnet test src/Testing/NUnit/ExternalMerlin.NUnit/ExternalMerlin.NUnit.csproj -c Release --framework net11.0",
+        "cwd": "."
+      }
+    },
+    "test-external-realdevice": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "dotnet test src/Testing/NUnit/ExternalMerlin.NUnit.RealDevices/ExternalMerlin.NUnit.RealDevices.csproj -c Release --framework net11.0",
+        "cwd": "."
+      }
+    }
+  }
 }

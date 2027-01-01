@@ -1,0 +1,156 @@
+name: Saucery Nx External Tests
+
+on:
+  schedule:
+    - cron: '0 2,8,14,20 * * *'
+  push:
+    branches: [master, 'releases/**', 'feat/**', 'feature/**', 'fix/**', 'test/**', 'bug/**']
+    paths:
+      - '.github/workflows/nx-external-pipeline.yml'
+      - '.github/actions/**'
+      - 'tools/ci/external-plan.mjs'
+      - 'tools/ci/external-plan.test.mjs'
+      - 'nx.json'
+      - '.nxignore'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'Directory.Build.props'
+      - 'Directory.Build.targets'
+      - 'Directory.Packages.props'
+      - 'nuget.config'
+      - 'NuGet.Config'
+      - 'global.json'
+      - 'src/Testing/NUnit/project.json'
+      - 'src/Testing/TUnit/project.json'
+      - 'src/Testing/XUnit/project.json'
+      - 'src/Testing/XUnit3/project.json'
+      - 'src/Testing/NUnit/ExternalMerlin.NUnit/**'
+      - 'src/Testing/NUnit/ExternalMerlin.NUnit.RealDevices/**'
+      - 'src/Testing/TUnit/ExternalMerlin.TUnit/**'
+      - 'src/Testing/TUnit/ExternalMerlin.TUnit.RealDevices/**'
+      - 'src/Testing/XUnit/ExternalMerlin.XUnit/**'
+      - 'src/Testing/XUnit/ExternalMerlin.XUnit.RealDevices/**'
+      - 'src/Testing/XUnit3/ExternalMerlin.XUnit3/**'
+      - 'src/Testing/XUnit3/ExternalMerlin.XUnit3.RealDevices/**'
+  workflow_dispatch:
+    inputs:
+      framework:
+        description: External test framework
+        required: true
+        type: choice
+        default: All
+        options:
+          - All
+          - NUnit
+          - TUnit
+          - XUnit
+          - XUnit3
+
+permissions:
+  contents: read
+
+concurrency:
+  group: saucery-nx-external-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  NX_DAEMON: 'false'
+  NX_NO_CLOUD: 'true'
+  NX_CLOUD: 'false'
+
+jobs:
+  plan:
+    name: Select external Nx targets
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      has_tests: ${{ steps.plan.outputs.has_tests }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Test external CI planner
+        run: node --test tools/ci/external-plan.test.mjs
+
+      - name: Resolve last successful automatic run
+        if: github.event_name != 'workflow_dispatch'
+        id: baseline
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const { resolve } = require('node:path');
+            const { pathToFileURL } = require('node:url');
+            const { chooseBaseline } = await import(pathToFileURL(resolve('tools/ci/external-plan.mjs')).href);
+            const { owner, repo } = context.repo;
+            const branch = context.ref.replace(/^refs\/heads\//, '');
+            try {
+              const runs = await github.rest.actions.listWorkflowRuns({
+                owner, repo,
+                workflow_id: 'nx-external-pipeline.yml',
+                branch,
+                status: 'success',
+                per_page: 100,
+              });
+              core.setOutput('base', chooseBaseline(runs.data.workflow_runs, context.runId));
+            } catch {
+              core.warning('Could not find a trustworthy automatic baseline; running all external suites.');
+              core.setOutput('base', '');
+            }
+
+      - name: Generate external test matrix
+        id: plan
+        env:
+          EXTERNAL_SCOPE: ${{ github.event_name == 'workflow_dispatch' && inputs.framework || 'affected' }}
+          NX_BASE: ${{ steps.baseline.outputs.base }}
+          NX_HEAD: ${{ github.sha }}
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const { resolve } = require('node:path');
+            const { pathToFileURL } = require('node:url');
+            const { runExternalPlan } = await import(pathToFileURL(resolve('tools/ci/external-plan.mjs')).href);
+            await runExternalPlan(core);
+
+  external-tests:
+    name: ${{ matrix.framework }} External ${{ matrix.suite }}
+    needs: plan
+    if: needs.plan.outputs.has_tests == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install pinned Nx
+        run: npm ci --no-audit --no-fund
+
+      - uses: ./.github/actions/setup-dotnet
+
+      # Each target restores published NuGet packages, builds its own
+      # external project in Release, and runs its net11.0 tests.
+      # Do not reuse cached test results or build the entire solution.
+      - name: Run external integration tests
+        env:
+          NX_PROJECT: ${{ matrix.project }}
+          NX_TARGET: ${{ matrix.target }}
+          SAUCERY_TEST_FRAMEWORK: ${{ matrix.framework }}
+          SAUCE_USER_NAME: ${{ secrets.SAUCE_USER_NAME }}
+          SAUCE_API_KEY: ${{ secrets.SAUCE_API_KEY }}
+        run: npx --no-install nx run "$NX_PROJECT:$NX_TARGET" --skip-nx-cache

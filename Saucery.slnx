@@ -13,7 +13,7 @@
     <File Path="src/badges/nuget-package-count.json" />
     <File Path=".github/workflows/nuget-total-downloads-badge.yml" />
     <File Path="src/badges/nuget-total-downloads.json" />
-    <File Path=".github/workflows/nunit-pipeline-external.yml" />
+    <File Path=".github/workflows/nx-external-pipeline.yml" />
     <File Path=".github/workflows/nx-pipeline.yml" />
     <File Path="Directory.Build.props" />
     <File Path="Directory.Packages.props" />
@@ -24,10 +24,7 @@
     <File Path=".github/workflows/saucery-nuget-sync-and-commit-batch.yml" />
     <File Path=".github/workflows/saucery-nuget-sync-and-commit.yml" />
     <File Path=".github/workflows/tunit-pipeline-diagnostic.yml" />
-    <File Path=".github/workflows/tunit-pipeline-external.yml" />
     <File Path=".github/workflows/unit-test-only.yml" />
-    <File Path=".github/workflows/xunit-pipeline-external.yml" />
-    <File Path=".github/workflows/xunit3-pipeline-external.yml" />
     <File Path="tools/scripts/UpdateSauceryNuGet.ps1" />
   </Folder>
 
