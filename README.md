@@ -67,7 +67,7 @@ These steps apply to all flavors:
 ### NUnit
 
 <!-- markdownlint-disable-next-line MD033 -->
-<img src="/src/FrontEnd/Saucery/Images/Saucery.NUnit.png" alt="Saucery" width="200">
+<img src="/src/FrontEnd/Saucery/Images/Saucery.NUnit.png" alt="Saucery" width="100">
 
 #### 🏁 Quick Start
 
@@ -82,7 +82,7 @@ dotnet new saucery-nunit -n "MyTestProject"
 ### XUnit
 
 <!-- markdownlint-disable-next-line MD033 -->
-<img src="/src/FrontEnd/Saucery.XUnit/Images/Saucery.XUnit.png" alt="Saucery.XUnit" width="200">
+<img src="/src/FrontEnd/Saucery.XUnit/Images/Saucery.XUnit.png" alt="Saucery.XUnit" width="100">
 
 #### 🏁 XUnit Quick Start
 
@@ -97,7 +97,7 @@ dotnet new saucery-xunit -n "MyTestProject"
 ### TUnit
 
 <!-- markdownlint-disable-next-line MD033 -->
-<img src="/src/FrontEnd/Saucery.TUnit/Images/Saucery.TUnit.png" alt="Saucery.TUnit" width="200">
+<img src="/src/FrontEnd/Saucery.TUnit/Images/Saucery.TUnit.png" alt="Saucery.TUnit" width="100">
 
 #### 🏁 TUnit Quick Start
 
@@ -112,7 +112,7 @@ dotnet new saucery-tunit -n "MyTestProject"
 ### XUnit-v3
 
 <!-- markdownlint-disable-next-line MD033 -->
-<img src="/src/FrontEnd/Saucery.XUnit/Images/Saucery.XUnit.png" alt="Saucery.XUnit" width="200">
+<img src="/src/FrontEnd/Saucery.XUnit/Images/Saucery.XUnit.png" alt="Saucery.XUnit" width="100">
 
 #### 🏁 XUnit-v3 Quick Start
 
@@ -141,7 +141,7 @@ Yes, Saucery supports Real Devices!
 ### NuGet
 
 <!-- markdownlint-disable-next-line MD033 -->
-<img src="/src/Tools/NuGet/Saucery.NuGet/Images/Saucery.NuGet.png" alt="Saucery.NuGet" width="200">
+<img src="/src/Tools/NuGet/Saucery.NuGet/Images/Saucery.NuGet.png" alt="Saucery.NuGet" width="100">
 
 A global .NET tool for managing NuGet package upgrades from [NuGet](https://nuget.org) and managing version relationships across multiple packages.
 
