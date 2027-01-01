@@ -42,10 +42,11 @@ internal sealed class GenericRemediationEngine
             foreach(var discrepancy in pending)
             {
                 Console.WriteLine($"  Synthesizing {discrepancy.Type}: {discrepancy.DisplayName}");
-                if(discrepancy.Type == DiscrepancyType.Missing)
+                if(discrepancy.Type == DiscrepancyType.Missing) {
                     AdditionSynthesizer.Apply(context, discrepancy, collector);
-                else
+                } else {
                     ObsoleteSynthesizer.Apply(context, model, discrepancy, collector);
+                }
             }
 
             if(options.SkipValidation)
@@ -66,14 +67,16 @@ internal sealed class GenericRemediationEngine
                 break;
             }
 
-            if(validation.Remaining.Count == 0)
+            if(validation.Remaining.Count == 0) {
                 throw new InvalidOperationException("Generated remediation failed build/test validation. See validation output above.");
+            }
 
             pending = validation.Remaining.ToList();
         }
 
-        if(pending.Count > 0)
+        if(pending.Count > 0) {
             throw new InvalidOperationException($"Unable to eliminate {pending.Count} discrepancy(s) after {options.MaxRepairPasses} synthesis passes: {string.Join(", ", pending.Select(x => x.DisplayName))}");
+        }
 
         return new(
             collector.ChangedFiles.OrderBy(x => x).ToArray(),
@@ -135,14 +138,17 @@ internal sealed class GenericRemediationEngine
                 new("Core/Saucery.Core/Dojo/DojoExtensions.cs", "Remove exact declaration", $"Remove exact {d.DisplayName} Dojo declaration when present.")
             };
 
-            if(obsolete.ProductFile is not null)
+            if(obsolete.ProductFile is not null) {
                 changes.Add(new(obsolete.ProductFile, "Delete", $"Delete exact obsolete ConcreteProduct {obsolete.ProductType}."));
+            }
 
-            if(obsolete.CreatorFile is not null)
+            if(obsolete.CreatorFile is not null) {
                 changes.Add(new(obsolete.CreatorFile, "Delete", $"Delete exact obsolete PlatformCreator {obsolete.CreatorType}."));
+            }
 
-            if(obsolete.BrowserCreatorFile is not null)
+            if(obsolete.BrowserCreatorFile is not null) {
                 changes.Add(new(obsolete.BrowserCreatorFile, "Delete", $"Delete exact obsolete BrowserCreator {obsolete.BrowserCreatorType}."));
+            }
 
             var remainingImplementation = new[]
             {
@@ -166,14 +172,12 @@ internal sealed class GenericRemediationEngine
 
         _ = model;
         var unsupported = AdditionSynthesizer.WhyUnsupported(context, d);
-        if(unsupported is not null)
-        {
-            return new(d, RemediationDisposition.ManualReview, "sibling-addition",
-                "No existing Saucery.Core platform of the same kind can be cloned safely.",
-                Array.Empty<FileChange>(), [unsupported]);
-        }
 
-        return new(d, RemediationDisposition.AutoFix, "sibling-addition",
+        return unsupported is not null
+            ? new(d, RemediationDisposition.ManualReview, "sibling-addition",
+                "No existing Saucery.Core platform of the same kind can be cloned safely.",
+                Array.Empty<FileChange>(), [unsupported])
+            : new(d, RemediationDisposition.AutoFix, "sibling-addition",
             $"Clone the nearest existing {d.Family} declaration of the same kind at every Saucery.Core registration site and add {d.DisplayName} to the tests that cover that sibling.",
             AdditionSynthesizer.DescribeChanges(context, d),
             ["All generated C# is syntax-checked; source changes are retained only after build, tests, and reporter verification pass."]);
@@ -189,17 +193,26 @@ internal static class MissingSynthesizer
 
         CloneSymbolDependencies(context, changes, source, map);
         CloneOwnedFile(context, changes, source.ProductFile, source.ProductType, map.TargetProductType, map);
-        if(source.CreatorFile is not null && source.CreatorType is not null)
+
+        if(source.CreatorFile is not null && source.CreatorType is not null) {
             CloneOwnedFile(context, changes, source.CreatorFile, source.CreatorType, map.TargetCreatorType, map);
-        if(source.BrowserCreatorFile is not null && source.BrowserCreatorType is not null && target.Kind == PlatformRequirementKind.DesktopPlatform)
+        }
+
+        if(source.BrowserCreatorFile is not null && source.BrowserCreatorType is not null && target.Kind == PlatformRequirementKind.DesktopPlatform) {
             CloneOwnedFile(context, changes, source.BrowserCreatorFile, source.BrowserCreatorType, map.TargetBrowserCreatorType, map);
+        }
 
-        foreach(var group in source.Registrations.GroupBy(x => x.File, StringComparer.OrdinalIgnoreCase))
+        
+        foreach(var group in source.Registrations.GroupBy(x => x.File, StringComparer.OrdinalIgnoreCase)) { 
             InsertTransformedRegistrations(context, changes, group.Key, group.OrderByDescending(x => x.LineIndex).ToArray(), source, target, map);
+        }
 
-        if(!SameFamily(source.Family, target.Family))
-            foreach(var helper in source.HelperMethods.OrderByDescending(x => x.StartLine))
+
+        if(!SameFamily(source.Family, target.Family)) {
+            foreach(var helper in source.HelperMethods.OrderByDescending(x => x.StartLine)) {
                 CloneHelper(changes, helper, map);
+            }
+        }
     }
 
     private static void CloneSymbolDependencies(
@@ -222,12 +235,14 @@ internal static class MissingSynthesizer
         foreach(var relative in new[] { source.ProductFile, source.CreatorFile, source.BrowserCreatorFile }.Where(x => x is not null)!)
         {
             var text = File.ReadAllText(context.PathFromSource(relative!));
-            foreach(Match match in Regex.Matches(text, @"SauceryConstants\.(?<name>[A-Z][A-Z0-9_]*)"))
+            foreach(Match match in Regex.Matches(text, @"SauceryConstants\.(?<name>[A-Z][A-Z0-9_]*)")) {
                 referencedConstants.Add(match.Groups["name"].Value);
+            }
         }
         foreach(var registration in source.Registrations)
-            foreach(Match match in Regex.Matches(registration.Line, @"SauceryConstants\.(?<name>[A-Z][A-Z0-9_]*)"))
+            foreach(Match match in Regex.Matches(registration.Line, @"SauceryConstants\.(?<name>[A-Z][A-Z0-9_]*)")) {
                 referencedConstants.Add(match.Groups["name"].Value);
+            }
 
         const string constantsFile = "Core/Saucery.Core/Util/SauceryConstants.cs";
         changes.Modify(constantsFile, text =>
@@ -236,15 +251,24 @@ internal static class MissingSynthesizer
             foreach(var sourceName in referencedConstants)
             {
                 var targetName = map.Transform(sourceName);
-                if(targetName == sourceName || Regex.IsMatch(text, $@"\b{Regex.Escape(targetName)}\b")) continue;
+                if(targetName == sourceName || Regex.IsMatch(text, $@"\b{Regex.Escape(targetName)}\b")) { 
+                    continue; 
+                }
 
                 var sourceLine = lines.FindIndex(line => Regex.IsMatch(line, $@"\bconst\s+string\s+{Regex.Escape(sourceName)}\s*="));
-                if(sourceLine < 0) continue;
+                if(sourceLine < 0) { 
+                    continue; 
+                }
 
                 var transformed = map.Transform(lines[sourceLine]);
-                if(transformed == lines[sourceLine] || lines.Any(line => line.Trim() == transformed.Trim())) continue;
+                
+                if(transformed == lines[sourceLine] || lines.Any(line => line.Trim() == transformed.Trim())) { 
+                    continue; 
+                }
+
                 lines.Insert(sourceLine + 1, transformed);
             }
+
             return string.Join(Environment.NewLine, lines);
         });
     }
@@ -257,7 +281,10 @@ internal static class MissingSynthesizer
     {
         foreach(var file in source.Registrations.Select(x => x.File).Distinct(StringComparer.OrdinalIgnoreCase))
         {
-            if(!file.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)) continue;
+            if(!file.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)) {
+                continue; 
+            }
+            
             changes.Modify(file, text =>
             {
                 var lines = text.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n').ToList();
@@ -265,17 +292,23 @@ internal static class MissingSynthesizer
                 for(var i = 0; i < lines.Count; i++)
                 {
                     var line = lines[i];
-                    if(!line.TrimStart().StartsWith("using ", StringComparison.Ordinal)) continue;
+                    if(!line.TrimStart().StartsWith("using ", StringComparison.Ordinal)) { 
+                        continue; 
+                    }
                     var transformed = map.Transform(line);
-                    if(transformed == line || lines.Any(existing => existing.Trim() == transformed.Trim())) continue;
+                    if(transformed == line || lines.Any(existing => existing.Trim() == transformed.Trim())) { 
+                        continue; 
+                    }
 
                     // Only clone imports changed by the analogue transformation. This keeps the
                     // complete type slice coherent without copying unrelated namespace imports.
                     additions.Add((i + 1, transformed));
                 }
 
-                foreach(var addition in additions.OrderByDescending(x => x.Index))
-                    lines.Insert(addition.Index, addition.Line);
+                foreach(var addition in additions.OrderByDescending(x => x.Index)) { 
+                    lines.Insert(addition.Index, addition.Line); 
+                }
+
                 return string.Join(Environment.NewLine, lines);
             });
         }
@@ -283,7 +316,9 @@ internal static class MissingSynthesizer
 
     private static void CloneOwnedFile(RepositoryContext context, ChangeCollector changes, string sourceRelative, string sourceType, string targetType, TransformationMap map)
     {
-        if(sourceType == targetType) return;
+        if(sourceType == targetType) { 
+            return; 
+        }
 
         // Transform the path as well as the file contents. This prevents a newly inferred family
         // from being emitted into the source family's folder merely because that was the analogue.
@@ -296,6 +331,7 @@ internal static class MissingSynthesizer
         {
             return;
         }
+
         changes.Write(targetRelative, map.Transform(File.ReadAllText(context.PathFromSource(sourceRelative))));
     }
 
@@ -311,19 +347,28 @@ internal static class MissingSynthesizer
         changes.Modify(file, text =>
         {
             var lines = text.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n').ToList();
+            
             foreach(var site in sites)
             {
                 // Earlier edits (especially cloned using directives) can shift every stored line
                 // number. Relocate the exact analogue registration in the current source instead
                 // of trusting RepositoryModel's original index.
                 var currentIndex = lines.FindIndex(line => line.Trim() == site.Line.Trim());
-                if(currentIndex < 0) continue;
+                if(currentIndex < 0) { 
+                    continue; 
+                }
 
                 var line = lines[currentIndex];
-                if(IsMethodDeclaration(line)) continue;
-                if(!RegistrationApplies(line, source, target)) continue;
+                if(IsMethodDeclaration(line)) { 
+                    continue; 
+                }
+                if(!RegistrationApplies(line, source, target)) { 
+                    continue; 
+                }
                 var transformed = map.Transform(line);
-                if(transformed == line || lines.Any(x => x.Trim() == transformed.Trim())) continue;
+                if(transformed == line || lines.Any(x => x.Trim() == transformed.Trim())) { 
+                    continue; 
+                }
 
                 // Never commit an inferred text insertion unless the entire containing C# file
                 // still parses. This turns a bad inference into a skipped candidate instead of
@@ -341,6 +386,7 @@ internal static class MissingSynthesizer
                     Console.WriteLine($"    Skipping unsafe inferred registration in {file}: {ex.Message.Split(Environment.NewLine)[0]}");
                 }
             }
+
             return string.Join(Environment.NewLine, lines);
         });
     }
@@ -352,8 +398,9 @@ internal static class MissingSynthesizer
     {
         if(target.Kind == PlatformRequirementKind.MobileMajorWildcard)
         {
-            if(!string.IsNullOrEmpty(source.Version) && line.Contains($"\"{source.Version}\"", StringComparison.Ordinal)) return false;
-            return line.Contains(source.ProductType, StringComparison.Ordinal) ||
+            return !string.IsNullOrEmpty(source.Version) && line.Contains($"\"{source.Version}\"", StringComparison.Ordinal)
+                ? false
+                : line.Contains(source.ProductType, StringComparison.Ordinal) ||
                    (source.CreatorType is not null && line.Contains(source.CreatorType, StringComparison.Ordinal)) ||
                    line.Contains("Real", StringComparison.OrdinalIgnoreCase) || line.Contains("Device", StringComparison.OrdinalIgnoreCase);
         }
@@ -362,15 +409,20 @@ internal static class MissingSynthesizer
         {
             var major = Major(source.Version);
             if(!string.IsNullOrEmpty(major) && line.Contains($"\"{major}\"", StringComparison.Ordinal) &&
-               !line.Contains($"\"{source.Version}\"", StringComparison.Ordinal)) return false;
+               !line.Contains($"\"{source.Version}\"", StringComparison.Ordinal)) { 
+                return false; 
+            }
         }
+
         return true;
     }
 
     private static void CloneHelper(ChangeCollector changes, MethodSite helper, TransformationMap map)
     {
         var transformed = map.Transform(helper.Text);
-        if(transformed == helper.Text) return;
+        if(transformed == helper.Text) { 
+            return; 
+        }
 
         changes.Modify(helper.File, text =>
         {
@@ -378,16 +430,20 @@ internal static class MissingSynthesizer
             var originalHelper = helper.Text.Replace("\r\n", "\n", StringComparison.Ordinal);
             var transformedHelper = transformed.Replace("\r\n", "\n", StringComparison.Ordinal);
 
-            if(normalized.Contains(transformedHelper.Trim(), StringComparison.Ordinal)) return text;
+            if(normalized.Contains(transformedHelper.Trim(), StringComparison.Ordinal)) { 
+                return text; 
+            }
 
             // Do not use the RepositoryModel line numbers here. Earlier registration edits may
             // already have shifted this file. Locate the exact method in the current source.
             var methodIndex = normalized.IndexOf(originalHelper, StringComparison.Ordinal);
-            if(methodIndex < 0)
+            if(methodIndex < 0) {
                 throw new InvalidDataException($"Could not relocate analogue helper in {helper.File} after earlier edits.");
+            }
 
             var insert = methodIndex + originalHelper.Length;
             normalized = normalized.Insert(insert, "\n\n" + transformedHelper);
+
             return normalized.Replace("\n", Environment.NewLine, StringComparison.Ordinal);
         });
     }
@@ -401,8 +457,9 @@ internal static class ObsoletePlatformIdentity
 {
     public static string EffectiveVersion(CoverageDiscrepancy target)
     {
-        if(!string.IsNullOrWhiteSpace(target.Version))
+        if(!string.IsNullOrWhiteSpace(target.Version)) {
             return target.Version!;
+        }
 
         var displayName = target.DisplayName ?? string.Empty;
 
@@ -413,8 +470,9 @@ internal static class ObsoletePlatformIdentity
                 @"\bWindows\s+(?<version>\d+(?:\.\d+)?)\b",
                 RegexOptions.IgnoreCase);
 
-            if(match.Success)
+            if(match.Success) {
                 return match.Groups["version"].Value;
+            }
         }
 
         if(target.Family.Equals("iOS", StringComparison.OrdinalIgnoreCase))
@@ -424,8 +482,9 @@ internal static class ObsoletePlatformIdentity
                 @"\biOS\s+(?<version>\d+(?:\.\d+|\.x)?)\b",
                 RegexOptions.IgnoreCase);
 
-            if(match.Success)
+            if(match.Success) {
                 return match.Groups["version"].Value;
+            }
         }
 
         if(target.Family.Equals("Android", StringComparison.OrdinalIgnoreCase))
@@ -435,8 +494,9 @@ internal static class ObsoletePlatformIdentity
                 @"\bAndroid\s+(?<version>\d+(?:\.\d+|\.x)?)\b",
                 RegexOptions.IgnoreCase);
 
-            if(match.Success)
+            if(match.Success) {
                 return match.Groups["version"].Value;
+            }
         }
 
         return string.Empty;
@@ -449,6 +509,7 @@ internal static class ObsoletePlatformIdentity
         if(target.Family.Equals("Windows", StringComparison.OrdinalIgnoreCase))
         {
             var digits = Regex.Replace(version, @"\D", "");
+
             return string.IsNullOrWhiteSpace(digits)
                 ? null
                 : $"SauceryConstants.PLATFORM_WINDOWS_{digits}";
@@ -471,12 +532,14 @@ internal static class ObsoleteDeclarationResolver
         }
 
         var version = ObsoletePlatformIdentity.EffectiveVersion(target);
-        if(!Regex.IsMatch(version, @"^\d+\.\d+$"))
+        if(!Regex.IsMatch(version, @"^\d+\.\d+$")) {
             return false;
+        }
 
         var major = Regex.Match(version, @"^\d+").Value;
-        if(string.IsNullOrWhiteSpace(major))
+        if(string.IsNullOrWhiteSpace(major)) {
             return false;
+        }
 
         var prefix = target.Family.Equals("iOS", StringComparison.OrdinalIgnoreCase)
             ? "IOS"
@@ -487,14 +550,12 @@ internal static class ObsoleteDeclarationResolver
         var exactType = $"{prefix}{exactDigits}Platform";
 
         // If an exact-version product exists, this is not declaration-only.
-        if(HasClass(context, "/ConcreteProducts/", exactType))
+        if(HasClass(context, "/ConcreteProducts/", exactType)) {
             return false;
+        }
 
         // A shared major-family product means the exact version is only a registration/declaration.
-        if(HasClass(context, "/ConcreteProducts/", expectedSharedType))
-            return true;
-
-        return false;
+        return HasClass(context, "/ConcreteProducts/", expectedSharedType);
     }
 
     private static bool HasClass(
@@ -528,6 +589,7 @@ internal static class RealDeviceDeclarations
     {
         var prefix = target.Family.Equals("iOS", StringComparison.OrdinalIgnoreCase) ? "IOS" : "Android";
         var productType = $"{prefix}{Major(target)}Platform";
+
         return (productType, $"{productType}Creator");
     }
 
@@ -537,21 +599,24 @@ internal static class RealDeviceDeclarations
     /// </summary>
     public static bool IsSharedRealDeviceMajor(RepositoryContext context, CoverageDiscrepancy target)
     {
-        if(!IsRealDeviceMajor(target))
+        if(!IsRealDeviceMajor(target)) {
             return false;
+        }
 
         var (productType, creatorType) = Types(target);
 
         foreach(var path in CoreSourceFiles(context))
         {
             var source = File.ReadAllText(path);
-            if(DeclaresClass(source, productType) || DeclaresClass(source, creatorType))
+            if(DeclaresClass(source, productType) || DeclaresClass(source, creatorType)) {
                 continue;
+            }
 
             foreach(var line in source.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n'))
             {
-                if(ReferencesTargetType(line, target) && !IsDeclarationLine(line, target))
+                if(ReferencesTargetType(line, target) && !IsDeclarationLine(line, target)) {
                     return true;
+                }
             }
         }
 
@@ -593,6 +658,7 @@ internal static class RealDeviceDeclarations
     private static bool ReferencesTargetType(string line, CoverageDiscrepancy target)
     {
         var (productType, creatorType) = Types(target);
+
         return ContainsIdentifier(line, productType) || ContainsIdentifier(line, creatorType);
     }
 
@@ -679,28 +745,19 @@ internal static class ObsoleteTargetResolver
         var major = Regex.Match(version, @"^\d+").Value;
         var digits = Regex.Replace(version, @"\D", "");
 
-        if(target.Family.Equals("Windows", StringComparison.OrdinalIgnoreCase))
-        {
-            return string.IsNullOrWhiteSpace(digits)
+        return target.Family.Equals("Windows", StringComparison.OrdinalIgnoreCase)
+            ? string.IsNullOrWhiteSpace(digits)
                 ? null
-                : $"Windows{digits}Platform";
-        }
-
-        if(target.Family.Equals("iOS", StringComparison.OrdinalIgnoreCase))
-        {
-            return string.IsNullOrWhiteSpace(major)
+                : $"Windows{digits}Platform"
+            : target.Family.Equals("iOS", StringComparison.OrdinalIgnoreCase)
+            ? string.IsNullOrWhiteSpace(major)
                 ? null
-                : $"IOS{major}Platform";
-        }
-
-        if(target.Family.Equals("Android", StringComparison.OrdinalIgnoreCase))
-        {
-            return string.IsNullOrWhiteSpace(major)
+                : $"IOS{major}Platform"
+            : target.Family.Equals("Android", StringComparison.OrdinalIgnoreCase)
+            ? string.IsNullOrWhiteSpace(major)
                 ? null
-                : $"Android{major}Platform";
-        }
-
-        return null;
+                : $"Android{major}Platform"
+            : null;
     }
 
     private static string? FindBrowserCreatorTypeFromRegistration(
@@ -710,20 +767,23 @@ internal static class ObsoleteTargetResolver
         var path = context.PathFromSource(
             "Core/Saucery.Core/Dojo/Browsers/BrowserFactory.cs");
 
-        if(!File.Exists(path))
+        if(!File.Exists(path)) {
             return null;
+        }
 
         foreach(var line in File.ReadLines(path))
         {
-            if(!IsExactRegistrationLine(line, target))
+            if(!IsExactRegistrationLine(line, target)) {
                 continue;
+            }
 
             var match = Regex.Match(
                 line,
                 @"\bnew\s+(?<type>[A-Za-z_][A-Za-z0-9_]*BrowserCreator)\s*\(");
 
-            if(match.Success)
+            if(match.Success) {
                 return match.Groups["type"].Value;
+            }
         }
 
         return null;
@@ -733,8 +793,9 @@ internal static class ObsoleteTargetResolver
         string line,
         CoverageDiscrepancy target)
     {
-        if(string.IsNullOrWhiteSpace(line))
+        if(string.IsNullOrWhiteSpace(line)) {
             return false;
+        }
 
         var identity = ObsoletePlatformIdentity.Exact(target);
 
@@ -757,6 +818,7 @@ internal static class ObsoleteTargetResolver
         }
 
         var version = ObsoletePlatformIdentity.EffectiveVersion(target);
+
         return !string.IsNullOrWhiteSpace(version) &&
                Regex.IsMatch(
                    line,
@@ -781,8 +843,9 @@ internal static class ObsoleteTargetResolver
             .Select(context.RelativeToSource)
             .ToArray();
 
-        if(matches.Length == 1)
+        if(matches.Length == 1) {
             return matches[0];
+        }
 
         if(matches.Length > 1)
         {
@@ -902,8 +965,9 @@ internal static class ObsoleteSynthesizer
         foreach(var relative in files)
         {
             var path = context.PathFromSource(relative);
-            if(!File.Exists(path))
+            if(!File.Exists(path)) {
                 continue;
+            }
 
             var source = changes.Read(relative);
             var lines = source.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n').ToList();
@@ -912,8 +976,9 @@ internal static class ObsoleteSynthesizer
             for(var i = lines.Count - 1; i >= 0; i--)
             {
                 var line = lines[i];
-                if(!IsExactPlatformDeclarationLine(line, target))
+                if(!IsExactPlatformDeclarationLine(line, target)) {
                     continue;
+                }
 
                 var candidate = new List<string>(lines);
                 candidate.RemoveAt(i);
@@ -936,8 +1001,9 @@ internal static class ObsoleteSynthesizer
                 changed = true;
             }
 
-            if(changed)
+            if(changed) {
                 changes.Write(relative, string.Join(Environment.NewLine, lines));
+            }
         }
     }
 
@@ -955,8 +1021,9 @@ internal static class ObsoleteSynthesizer
             for(var i = lines.Count - 1; i >= 0; i--)
             {
                 var line = lines[i];
-                if(!RealDeviceDeclarations.IsDeclarationLine(line, target))
+                if(!RealDeviceDeclarations.IsDeclarationLine(line, target)) {
                     continue;
+                }
 
                 var candidate = new List<string>(lines);
                 candidate.RemoveAt(i);
@@ -976,8 +1043,9 @@ internal static class ObsoleteSynthesizer
                 changed = true;
             }
 
-            if(changed)
+            if(changed) {
                 changes.Write(relative, string.Join(Environment.NewLine, lines));
+            }
         }
     }
 
@@ -1040,8 +1108,9 @@ internal static class ObsoleteSynthesizer
                         }
                     }
 
-                    if(candidate is null)
+                    if(candidate is null) {
                         continue;
+                    }
 
                     try
                     {
@@ -1057,8 +1126,9 @@ internal static class ObsoleteSynthesizer
                     changed = true;
                 }
 
-                if(changed)
+                if(changed) {
                     changes.Write(relative, string.Join(Environment.NewLine, lines));
+                }
             }
         }
     }
@@ -1069,15 +1139,17 @@ internal static class ObsoleteSynthesizer
 
         for(var i = 0; i < lines.Count; i++)
         {
-            if(!Regex.IsMatch(lines[i], @"\b(?:public|internal|private)\b[^=(]*\b\w*RealDevice\w*\s*(?:=>|=|\{|$)"))
+            if(!Regex.IsMatch(lines[i], @"\b(?:public|internal|private)\b[^=(]*\b\w*RealDevice\w*\s*(?:=>|=|\{|$)")) {
                 continue;
+            }
 
             // The member body runs until its terminating semicolon.
             for(var j = i + 1; j < lines.Count; j++)
             {
                 result.Add(j);
-                if(lines[j].TrimEnd().EndsWith(';'))
+                if(lines[j].TrimEnd().EndsWith(';')) {
                     break;
+                }
             }
         }
 
@@ -1105,13 +1177,15 @@ internal static class ObsoleteSynthesizer
         string line,
         CoverageDiscrepancy target)
     {
-        if(string.IsNullOrWhiteSpace(line))
+        if(string.IsNullOrWhiteSpace(line)) {
             return false;
+        }
 
         var identity = ObsoletePlatformIdentity.Exact(target);
         if(!string.IsNullOrWhiteSpace(identity) &&
-           ContainsExactIdentifier(line, identity))
+           ContainsExactIdentifier(line, identity)) {
             return true;
+        }
 
         var version = ObsoletePlatformIdentity.EffectiveVersion(target);
 
@@ -1172,12 +1246,14 @@ internal static class ObsoleteSynthesizer
             .SelectMany(root => Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories)))
         {
             var relative = context.RelativeToSource(path);
-            if(deletedFiles.Contains(relative))
+            if(deletedFiles.Contains(relative)) {
                 continue;
+            }
 
             var source = File.ReadAllText(path);
-            if(!deletedTypes.Any(type => ContainsExactIdentifier(source, type)))
+            if(!deletedTypes.Any(type => ContainsExactIdentifier(source, type))) {
                 continue;
+            }
 
             var lines = source.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n').ToList();
             var changed = false;
@@ -1185,8 +1261,9 @@ internal static class ObsoleteSynthesizer
             for(var i = lines.Count - 1; i >= 0; i--)
             {
                 var line = lines[i];
-                if(!deletedTypes.Any(type => ContainsExactIdentifier(line, type)))
+                if(!deletedTypes.Any(type => ContainsExactIdentifier(line, type))) {
                     continue;
+                }
 
                 var candidateLines = new List<string>(lines);
                 candidateLines.RemoveAt(i);
@@ -1206,8 +1283,9 @@ internal static class ObsoleteSynthesizer
                 changed = true;
             }
 
-            if(changed)
+            if(changed) {
                 changes.Write(relative, string.Join(Environment.NewLine, lines));
+            }
         }
     }
 
@@ -1234,8 +1312,9 @@ internal static class ObsoleteSynthesizer
                 {
                     var line = lines[i];
 
-                    if(!IsExactObsoleteTestRow(line, target, platformIdentity, deletedTypes))
+                    if(!IsExactObsoleteTestRow(line, target, platformIdentity, deletedTypes)) {
                         continue;
+                    }
 
                     // PlatformExpansionTests use platform rows only as generic expansion fixtures.
                     // Removing the row changes the arithmetic under test (for example 103 -> 52).
@@ -1277,24 +1356,27 @@ internal static class ObsoleteSynthesizer
 
                     Console.WriteLine($"    Removing obsolete test data from {relative}: {line.Trim()}");
 
-                    if(relative.Contains("/DataProviders/", StringComparison.OrdinalIgnoreCase))
+                    if(relative.Contains("/DataProviders/", StringComparison.OrdinalIgnoreCase)) {
                         removedInventoryRows++;
+                    }
 
                     lines = candidateLines;
                     changed = true;
                 }
 
-                if(changed)
+                if(changed) {
                     changes.Write(relative, string.Join(Environment.NewLine, lines));
+                }
             }
 
-            if(removedInventoryRows > 0)
+            if(removedInventoryRows > 0) {
                 AdjustPlatformCountAssertions(
                     context,
                     changes,
                     testRoot,
                     target,
                     removedInventoryRows);
+            }
         }
     }
 
@@ -1314,15 +1396,18 @@ internal static class ObsoleteSynthesizer
         string? platformIdentity,
         IReadOnlyList<string> deletedTypes)
     {
-        if(string.IsNullOrWhiteSpace(line))
+        if(string.IsNullOrWhiteSpace(line)) {
             return false;
+        }
 
-        if(deletedTypes.Any(type => ContainsExactIdentifier(line, type)))
+        if(deletedTypes.Any(type => ContainsExactIdentifier(line, type))) {
             return true;
+        }
 
         if(!string.IsNullOrWhiteSpace(platformIdentity) &&
-           ContainsExactIdentifier(line, platformIdentity))
+           ContainsExactIdentifier(line, platformIdentity)) {
             return true;
+        }
 
         var version = ObsoletePlatformIdentity.EffectiveVersion(target);
         var major = Regex.Match(version, @"^\d+").Value;
@@ -1351,15 +1436,12 @@ internal static class ObsoleteSynthesizer
            (line.Contains("new AndroidPlatform(", StringComparison.Ordinal) ||
             line.Contains("new AndroidRealDevice(", StringComparison.Ordinal)))
         {
-            if(Regex.IsMatch(version, @"^\d+\.\d+$"))
-            {
-                return Regex.IsMatch(
+            return Regex.IsMatch(version, @"^\d+\.\d+$")
+                ? Regex.IsMatch(
                     line,
                     $@"[""']{Regex.Escape(version)}[""']",
-                    RegexOptions.IgnoreCase);
-            }
-
-            return Regex.IsMatch(
+                    RegexOptions.IgnoreCase)
+                : Regex.IsMatch(
                 line,
                 $@"[""']{Regex.Escape(major)}(?:\.\d+|\.x)?[""']",
                 RegexOptions.IgnoreCase);
@@ -1399,23 +1481,26 @@ internal static class ObsoleteSynthesizer
             // so Read returns the latest remediated content for this file.
             var source = changes.Read(relative);
 
-            if(!source.Contains(methodName, StringComparison.Ordinal))
+            if(!source.Contains(methodName, StringComparison.Ordinal)) {
                 continue;
+            }
 
             var pattern =
                 $@"(?<prefix>\b{Regex.Escape(methodName)}\s*\(\s*\)\s*\{{(?:(?!\n\s*\}}).)*?Items\.Count\(\)\.ShouldBe\()(?<count>\d+)(?<suffix>\))";
 
             var match = Regex.Match(source, pattern, RegexOptions.Singleline);
 
-            if(!match.Success)
+            if(!match.Success) {
                 continue;
+            }
 
             var oldCount = int.Parse(match.Groups["count"].Value);
             var newCount = oldCount - removedRows;
 
-            if(newCount < 0)
+            if(newCount < 0) {
                 throw new InvalidDataException(
                     $"Cannot adjust {methodName} in {relative} from {oldCount} by {removedRows}.");
+            }
 
             var updated =
                 source[..match.Groups["count"].Index] +
@@ -1433,23 +1518,16 @@ internal static class ObsoleteSynthesizer
             $"    No {methodName} count assertion was found under {context.RelativeToSource(testRoot)}; no count adjustment was required.");
     }
 
-    private static IReadOnlyList<string> CountTestMethodNames(CoverageDiscrepancy target)
-    {
-        if(target.Family.Equals("Windows", StringComparison.OrdinalIgnoreCase) ||
+    private static IReadOnlyList<string> CountTestMethodNames(CoverageDiscrepancy target) 
+        => target.Family.Equals("Windows", StringComparison.OrdinalIgnoreCase) ||
            target.Family.Equals("macOS", StringComparison.OrdinalIgnoreCase) ||
            target.Family.Equals("Mac", StringComparison.OrdinalIgnoreCase) ||
            target.Family.Equals("Linux", StringComparison.OrdinalIgnoreCase) ||
-           target.Family.Equals("ChromiumOS", StringComparison.OrdinalIgnoreCase))
-            return ["DesktopPlatformsTest", "AllPlatformsTest"];
-
-        if(target.Family.Equals("iOS", StringComparison.OrdinalIgnoreCase))
-            return ["IOSPlatformsTest"];
-
-        if(target.Family.Equals("Android", StringComparison.OrdinalIgnoreCase))
-            return ["AndroidPlatformsTest"];
-
-        return Array.Empty<string>();
-    }
+           target.Family.Equals("ChromiumOS", StringComparison.OrdinalIgnoreCase)
+            ? ["DesktopPlatformsTest", "AllPlatformsTest"]
+            : target.Family.Equals("iOS", StringComparison.OrdinalIgnoreCase)
+                ? ["IOSPlatformsTest"]
+                : target.Family.Equals("Android", StringComparison.OrdinalIgnoreCase) ? ["AndroidPlatformsTest"] : (IReadOnlyList<string>)Array.Empty<string>();
 
     private static bool ContainsExactIdentifier(string text, string identifier) =>
         Regex.IsMatch(
@@ -1488,8 +1566,12 @@ internal sealed class TransformationMap
         {
             (source.ProductType, targetProduct)
         };
-        if(source.CreatorType is not null) list.Add((source.CreatorType, targetCreator));
-        if(source.BrowserCreatorType is not null) list.Add((source.BrowserCreatorType, targetBrowser));
+        if(source.CreatorType is not null) { 
+            list.Add((source.CreatorType, targetCreator)); 
+        }
+        if(source.BrowserCreatorType is not null) { 
+            list.Add((source.BrowserCreatorType, targetBrowser)); 
+        }
 
         if(!sameFamily)
         {
@@ -1505,26 +1587,42 @@ internal sealed class TransformationMap
             list.Add((sourceExact, targetExact));
             var sourceMajor = Regex.Match(source.Version, @"^\d+").Value;
             var targetMajor = Regex.Match(target.Version, @"^\d+").Value;
-            if(sourceMajor != sourceExact && !string.IsNullOrEmpty(sourceMajor)) list.Add(($"\"{sourceMajor}\"", $"\"{targetMajor}\""));
-            if(!string.IsNullOrEmpty(sourceDigits) && !string.IsNullOrEmpty(targetDigits))
+            if(sourceMajor != sourceExact && !string.IsNullOrEmpty(sourceMajor)) { 
+                list.Add(($"\"{sourceMajor}\"", $"\"{targetMajor}\"")); 
+            }
+
+            if(!string.IsNullOrEmpty(sourceDigits) && !string.IsNullOrEmpty(targetDigits)) {
                 list.Add((source.IdentifierPrefix + sourceDigits, targetPrefix + targetDigits));
+            }
         }
 
-        return new TransformationMap(list.Where(x => x.Item1 != x.Item2 && !string.IsNullOrEmpty(x.Item1)).Distinct().OrderByDescending(x => x.Item1.Length).ToArray(), targetProduct, targetCreator, targetBrowser);
+        return new TransformationMap(list
+            .Where(x => x.Item1 != x.Item2 && 
+                        !string.IsNullOrEmpty(x.Item1))
+            .Distinct()
+            .OrderByDescending(x => x.Item1.Length)
+            .ToArray(), targetProduct, targetCreator, targetBrowser);
     }
 
     public string Transform(string input)
     {
-        foreach(var (from, to) in replacements) input = input.Replace(from, to, StringComparison.Ordinal);
+        foreach(var (from, to) in replacements) { 
+            input = input.Replace(from, to, StringComparison.Ordinal); 
+        }
+
         return input;
     }
 
     private static string Identifier(string family)
     {
         var id = Regex.Replace(family, "[^A-Za-z0-9]", "");
-        if(id.Equals("iOS", StringComparison.OrdinalIgnoreCase)) return "IOS";
-        if(id.Equals("macOS", StringComparison.OrdinalIgnoreCase)) return "Mac";
-        return id.Length == 0 ? "Platform" : char.ToUpperInvariant(id[0]) + id[1..];
+        return id.Equals("iOS", StringComparison.OrdinalIgnoreCase)
+            ? "IOS"
+            : id.Equals("macOS", StringComparison.OrdinalIgnoreCase)
+                ? "Mac"
+                : id.Length == 0
+                    ? "Platform"
+                    : char.ToUpperInvariant(id[0]) + id[1..];
     }
 
     private static string ConstantToken(string family)
@@ -1532,7 +1630,9 @@ internal sealed class TransformationMap
         var identifier = Identifier(family);
         var token = Regex.Replace(identifier, @"(?<=[a-z0-9])(?=[A-Z])", "_");
         token = Regex.Replace(token, @"(?<=[A-Z])(?=[A-Z][a-z])", "_");
+        
         return "PLATFORM_" + Regex.Replace(token, "[^A-Za-z0-9]+", "_").Trim('_').ToUpperInvariant();
     }
+
     private static string Normalize(string value) => Regex.Replace(value, "[^A-Za-z0-9]", "").ToUpperInvariant();
 }
