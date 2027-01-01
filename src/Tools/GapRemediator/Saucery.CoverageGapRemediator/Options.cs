@@ -22,8 +22,8 @@ internal sealed record Options(
         var keepChanges = false;
         var verifyReporter = true;
         var maxRepairPasses = 3;
-        var planJson = "saucery-platform-remediation-plan.json";
-        var planMarkdown = "saucery-platform-remediation-plan.md";
+        var planJson = Path.Combine("docs", "remediation", "saucery-platform-remediation-plan.json");
+        var planMarkdown = Path.Combine("docs", "remediation", "saucery-platform-remediation-plan.md");
 
         for(var i = 0; i < args.Length; i++)
         {
@@ -70,7 +70,7 @@ internal sealed record Options(
           --keep-on-validation-failure      Keep edits after failed validation.
           --verify-with-reporter <bool>     Re-run reporter. Default: true.
           --max-repair-passes <n>           Iterative synthesis passes. Default: 3.
-          --plan-json <path>                JSON plan output.
-          --plan-markdown <path>            Markdown plan output.
+          --plan-json <path>                JSON plan output. Default: docs/remediation/saucery-platform-remediation-plan.json
+          --plan-markdown <path>            Markdown plan output. Default: docs/remediation/saucery-platform-remediation-plan.md
         """);
 }

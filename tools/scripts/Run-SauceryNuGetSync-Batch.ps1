@@ -13,9 +13,9 @@
     The local tool may still be built, and the temporary configuration is
     written and restored.
 .EXAMPLE
-    .\Run-SauceryNuGetSync.ps1 -DryRun
+    .\tools\scripts\Run-SauceryNuGetSync-Batch.ps1 -DryRun
 .EXAMPLE
-    .\Run-SauceryNuGetSync.ps1
+    .\tools\scripts\Run-SauceryNuGetSync-Batch.ps1
 #>
 [CmdletBinding()]
 param(
@@ -25,14 +25,15 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$SolutionFile = Join-Path $PSScriptRoot 'Saucery.slnx'
-$ToolProject = Join-Path $PSScriptRoot 'src\Tools\NuGet\Saucery.NuGet\Saucery.NuGet.csproj'
-$CanonicalConfig = Join-Path $PSScriptRoot 'saucery.nuget.json'
-$AlternateConfig = Join-Path $PSScriptRoot 'saucery-nuget.json'
+$RepositoryRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
+$SolutionFile = Join-Path $RepositoryRoot 'Saucery.slnx'
+$ToolProject = Join-Path $RepositoryRoot 'src/Tools/NuGet/Saucery.NuGet/Saucery.NuGet.csproj'
+$CanonicalConfig = Join-Path $RepositoryRoot 'saucery.nuget.json'
+$AlternateConfig = Join-Path $RepositoryRoot 'saucery-nuget.json'
 
 foreach ($Path in @($SolutionFile, $ToolProject)) {
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
-        throw "Required file not found: $Path. Place this script in the Saucery repository root."
+        throw "Required file not found: $Path. Place this script in the Saucery repository tools/scripts directory."
     }
 }
 $Dotnet = (Get-Command dotnet -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
@@ -120,7 +121,7 @@ try {
     $ConfigWriteCompleted = $true
     $TemporaryHash = (Get-FileHash -LiteralPath $ConfigPath -Algorithm SHA256).Hash
 
-    Push-Location -LiteralPath $PSScriptRoot
+    Push-Location -LiteralPath $RepositoryRoot
     $LocationPushed = $true
     $RunArgs = @(
         'run', '--project', $ToolProject,
@@ -162,7 +163,7 @@ try {
 }
 
 if ($DryRun) {
-    Write-Output 'Batch preview completed. No dependency or project version changes applied.' -ForegroundColor Green
+    Write-Output 'Batch preview completed. No dependency or project version changes applied.'
 } else {
-    Write-Output 'Batch update completed successfully.' -ForegroundColor Green
+    Write-Output 'Batch update completed successfully.'
 }

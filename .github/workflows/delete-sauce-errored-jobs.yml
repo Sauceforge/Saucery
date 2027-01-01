@@ -20,7 +20,7 @@ jobs:
       - name: Verify script exists
         shell: pwsh
         run: |
-          if (!(Test-Path "./Delete-AllErroredSauceJobs.ps1")) {
+          if (!(Test-Path "./tools/scripts/Delete-AllErroredSauceJobs.ps1")) {
             Write-Error "Script not found!"
             exit 1
           }
@@ -33,4 +33,4 @@ jobs:
         run: |
           Set-ExecutionPolicy -Scope Process Bypass
           $from = (Get-Date).AddDays(-1).ToString("yyyy-MM-dd")
-          ./Delete-AllErroredSauceJobs.ps1 -From $from
+          ./tools/scripts/Delete-AllErroredSauceJobs.ps1 -From $from

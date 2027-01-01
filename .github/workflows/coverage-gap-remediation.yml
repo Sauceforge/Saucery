@@ -131,8 +131,8 @@ jobs:
 
           actionable_files="$(
             printf '%s\n' "$changed_files" |
-            grep -v -x 'saucery-platform-remediation-plan.json' |
-            grep -v -x 'saucery-platform-remediation-plan.md' ||
+            grep -Fvx -e 'docs/remediation/saucery-platform-remediation-plan.json' \
+              -e 'docs/remediation/saucery-platform-remediation-plan.md' ||
             true
           )"
 
