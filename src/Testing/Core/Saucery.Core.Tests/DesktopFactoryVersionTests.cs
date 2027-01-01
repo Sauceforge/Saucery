@@ -7,7 +7,7 @@ using Shouldly;
 
 namespace Saucery.Core.Tests;
 
-public class DesktopFactoryVersionTests() 
+public class DesktopFactoryVersionTests
 {
     private static PlatformConfiguratorAllFixture _fixture = null!;
 

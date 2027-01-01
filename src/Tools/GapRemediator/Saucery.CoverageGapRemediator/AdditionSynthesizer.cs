@@ -158,7 +158,10 @@ internal static class AdditionSynthesizer
 
                 case PlatformRequirementKind.MobileMajorWildcard:
                     m = Regex.Match(line, $@"^\s*""{osLabel} (?<v>\d+)""\s*=>\s*platforms\.GetPlatform<{like.TypePrefix}(?<d>\d+)Platform>");
-                    if (m.Success) result.Add(like with { Version = m.Groups["v"].Value, Digits = m.Groups["d"].Value });
+                    if (m.Success)
+                    {
+                        result.Add(like with { Version = m.Groups["v"].Value, Digits = m.Groups["d"].Value });
+                    }
                     break;
 
                 case PlatformRequirementKind.DesktopPlatform:
@@ -171,6 +174,9 @@ internal static class AdditionSynthesizer
                             : digits;
                         result.Add(like with { Version = version, Digits = digits });
                     }
+                    break;
+                default:
+                    // Other requirement kinds do not have matching declarations.
                     break;
             }
         }
@@ -390,6 +396,9 @@ internal static class AdditionSynthesizer
                 case ',' when depth == 1:
                     args.Add((argStart, i));
                     argStart = i + 1;
+                    break;
+                default:
+                    // Ordinary characters do not change argument boundaries.
                     break;
             }
         }
@@ -628,6 +637,9 @@ internal static class AdditionSynthesizer
                             AddDesktopRow(context, lines, target, discrepancy);
                         }
                         break;
+                    default:
+                        // Other requirement kinds do not have synthesized test rows.
+                        break;
                 }
 
                 var after = string.Join("\n", lines);
@@ -763,7 +775,9 @@ internal static class AdditionSynthesizer
     private static void AddCloneRow(List<string> lines, string memberName, string constructor, PlatformIdentity target, string? device, string? templateVersion = null)
     {
         if (MemberRange(lines, memberName) is not { } range)
+        {
             return;
+        }
 
         var rows = new List<(int Index, string Version, double Number)>();
         for (var i = range.Start; i <= range.End; i++)
@@ -772,7 +786,9 @@ internal static class AdditionSynthesizer
             if (line.TrimStart().StartsWith("//", StringComparison.Ordinal) ||
                 !line.Contains(constructor, StringComparison.Ordinal) ||
                 line.Contains("\"NonExistent\"", StringComparison.Ordinal))
+            {
                 continue;
+            }
 
             var version = Regex.Matches(line, @"""(?<v>\d+(?:\.\d+)?)""").LastOrDefault();
             if (version is null)

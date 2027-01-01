@@ -6,7 +6,7 @@ using Shouldly;
 
 namespace Saucery.Core.Tests;
 
-public class RealIOSFactoryVersionTests() {
+public class RealIOSFactoryVersionTests {
     private static PlatformConfiguratorAllFixture _fixture = null!;
 
     [Before(Class)]
@@ -33,7 +33,7 @@ public class RealIOSFactoryVersionTests() {
     }
 }
 
-public class RealIOSDataClass {
+public static class RealIOSDataClass {
     public static IEnumerable<object?[]> SupportedTestCases =>
         new[] { "15", "16", "17", "18", "26", "27" }
             .Select(v => new object?[] { new IOSRealDevice("iPhone.*", v) });

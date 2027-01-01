@@ -1,6 +1,6 @@
 ﻿namespace Saucery.Badges;
 
-internal class Packages {
+internal static class Packages {
     public static string[] Values { get; } = 
     {
         "Saucery2",

@@ -39,37 +39,38 @@ public class SauceryXBase : XunitContextBase, IClassFixture<BaseFixture>, IDispo
         Console.WriteLine($"Driver successfully initialised: {_testName}.");
     }
 
-    // Dispose must be synchronous for IDisposable; block on async work instead of async void.
-    public async new void Dispose()
-    {
-        try
-        {
-            _testName = null;
-            if(BaseFixture.Driver != null) {
+    // IDisposable must finish teardown before returning to the test runner.
+    public new void Dispose() {
+        try {
+            if (BaseFixture.Driver != null) {
                 var passed = Context.TestException == null;
-                // log the result to SauceLabs
+                var testName = _testName;
 
-                if(_browserVersion!.IsARealDevice()) {
-                    var realDeviceJobs = BaseFixture.SauceLabsRealDeviceAcquirer.AcquireRealDeviceJobs().GetAwaiter().GetResult();
-                    var jobs = realDeviceJobs?.entities.FindAll(x => x.name.Equals(_testName));
-                    foreach(var job in jobs!) {
-                        await BaseFixture.SauceLabsRealDeviceStatusNotifier.NotifyRealDeviceStatus(job.id, passed);
-                    }
+                if (_browserVersion!.IsARealDevice()) {
+                    // Do not block a continuation that needs the test runner's synchronization context.
+                    Task.Run(async () => {
+                        var realDeviceJobs = await BaseFixture.SauceLabsRealDeviceAcquirer.AcquireRealDeviceJobs().ConfigureAwait(false);
+                        var jobs = realDeviceJobs?.entities?.FindAll(x => string.Equals(x.name, testName, StringComparison.Ordinal));
+                        if (jobs != null) {
+                            foreach (var job in jobs) {
+                                await BaseFixture.SauceLabsRealDeviceStatusNotifier.NotifyRealDeviceStatus(job.id, passed).ConfigureAwait(false);
+                            }
+                        }
+                    }).GetAwaiter().GetResult();
                 } else {
-                    await BaseFixture.SauceLabsEmulatedStatusNotifier.NotifyEmulatedStatus(BaseFixture.Driver.SessionId.ToString(), passed);
+                    var sessionId = BaseFixture.Driver.SessionId.ToString();
+                    Task.Run(() => BaseFixture.SauceLabsEmulatedStatusNotifier.NotifyEmulatedStatus(sessionId, passed))
+                        .GetAwaiter().GetResult();
                 }
 
                 BaseFixture.Driver.Quit();
                 GC.SuppressFinalize(this);
             }
-        }
-        catch (WebDriverException)
-        {
+        } catch (WebDriverException) {
             Console.WriteLine("Caught WebDriverException, quitting driver.");
             BaseFixture.Driver?.Quit();
-        }
-        finally
-        {
+        } finally {
+            _testName = null;
             base.Dispose();
         }
     }

@@ -393,10 +393,10 @@ public class CsprojUpdaterTests {
             
             Assert.True(result.Success);
             Assert.Equal(2, result.Updates.Count);
-            
-            //var written = await File.ReadAllTextAsync(path, ct);
-            //Assert.Contains("Include=\"Newtonsoft.Json\" Version=\"13.0.0\"", written); // Newtonsoft.Json should be updated
-            //Assert.Contains("Include=\"Serilog\" Version=\"2.11.0\"", written); // Serilog should be updated
+
+            var written = await File.ReadAllTextAsync(path, ct);
+            Assert.Contains("Include=\"Newtonsoft.Json\" Version=\"13.0.0\"", written);
+            Assert.Contains("Include=\"Serilog\" Version=\"2.11.0\"", written);
         } finally {
             File.Delete(path);
         }
@@ -524,6 +524,7 @@ public class CsprojUpdaterTests {
 
     private sealed class StubNuGetApiClient(Dictionary<string, string[]> data) : INuGetApiClient {
         public Task<IReadOnlyList<string>> GetAvailableVersionsAsync(string packageId, CancellationToken cancellationToken = default) {
+            cancellationToken.ThrowIfCancellationRequested();
             var versions = data.TryGetValue(packageId, out var list) ? list : Array.Empty<string>();
             
             return Task.FromResult<IReadOnlyList<string>>(versions);

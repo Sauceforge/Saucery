@@ -530,7 +530,7 @@ internal static class FunctionalPlatformBuilder
         }
 
         return [.. accumulators.Values
-            .Select(x => x.Build())
+            .Select(x => x.ToRequirement())
             .OrderBy(x => x.Family)
             .ThenBy(x => x.SortKey, NaturalStringComparer.Instance)];
     }
@@ -782,7 +782,7 @@ internal static class FunctionalPlatformBuilder
             }
         }
 
-        public FunctionalPlatformRequirement Build() =>
+        public FunctionalPlatformRequirement ToRequirement() =>
             new(Kind,
                 Family,
                 FamilyKey,
@@ -800,14 +800,9 @@ internal sealed class SourceCorpus
 {
     private readonly IReadOnlyList<SourceFile> _files;
 
-    private SourceCorpus(IReadOnlyList<SourceFile> files)
+    public SourceCorpus(string root)
     {
-        _files = files;
-    }
-
-    public static SourceCorpus Load(string root)
-    {
-        var files = Directory
+        _files = Directory
             .EnumerateFiles(root, "*.cs", SearchOption.AllDirectories)
             .Where(path => !ContainsBuildDirectory(Path.GetRelativePath(root, path)))
             .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
@@ -815,9 +810,9 @@ internal sealed class SourceCorpus
                 Path.GetRelativePath(root, path),
                 File.ReadAllText(path)))
             .ToArray();
-
-        return new SourceCorpus(files);
     }
+
+    public static SourceCorpus Load(string root) => new(root);
 
     public Evidence Find(FunctionalPlatformRequirement requirement)
     {

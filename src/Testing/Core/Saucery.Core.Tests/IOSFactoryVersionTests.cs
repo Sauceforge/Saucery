@@ -7,7 +7,7 @@ using Shouldly;
 
 namespace Saucery.Core.Tests;
 
-public class IOSFactoryVersionTests() 
+public class IOSFactoryVersionTests
 {
     private static PlatformConfiguratorAllFixture _fixture = null!;
 

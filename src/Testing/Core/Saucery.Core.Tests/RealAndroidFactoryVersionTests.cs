@@ -6,7 +6,7 @@ using Shouldly;
 
 namespace Saucery.Core.Tests;
 
-public class RealAndroidFactoryVersionTests()
+public class RealAndroidFactoryVersionTests
 {
     private static PlatformConfiguratorAllFixture _fixture = null!;
 

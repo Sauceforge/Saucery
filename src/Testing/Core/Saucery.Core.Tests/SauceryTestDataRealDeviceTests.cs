@@ -6,7 +6,7 @@ using Shouldly;
 namespace Saucery.Core.Tests;
 
 [NotInParallel]
-public class SauceryTestDataRealDeviceTests() : SauceryTestData {
+public class SauceryTestDataRealDeviceTests : SauceryTestData {
     private static PlatformConfiguratorRealDeviceFixture _fixture = null!;
 
     [Before(Class)]

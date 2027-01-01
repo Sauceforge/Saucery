@@ -7,10 +7,9 @@ using Shouldly;
 
 namespace Saucery.Core.Tests;
 
-public class MerlinPlatformTests()
+public class MerlinPlatformTests
 {
     private static PlatformConfiguratorAllFixture _fixture = null!;
-    private int _validCount = 0;
 
     [Before(Class)]
     public static void SetupFixture(ClassHookContext context) => _fixture = new PlatformConfiguratorAllFixture();
@@ -98,15 +97,15 @@ public class MerlinPlatformTests()
 
     private void ProcessBrowserVersions(List<BrowserVersion> browserVersions)
     {
-        _validCount = 0;
+        var validCount = 0;
         foreach (var bv in browserVersions)
         {
             if (bv != null)
             {
-                _validCount++;
+                validCount++;
             }
         }
 
-        _validCount.ShouldBeEquivalentTo(browserVersions.Count);
+        validCount.ShouldBeEquivalentTo(browserVersions.Count);
     }
 }

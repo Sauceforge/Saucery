@@ -11,9 +11,7 @@ internal class ChromiumOSBrowserCreator(SupportedPlatform sp) : BrowserCreator(s
         string platformNameForOption, 
         List<string> screenResolutions, 
         bool isArmRequired = false) => 
-        Platform.api_name switch
-        {
-            SauceryConstants.BROWSER_CHROME => new ChromeBrowser(Platform, screenResolutions, platformNameForOption, isArmRequired),
-            _ => null,
-        };
+        Platform.api_name == SauceryConstants.BROWSER_CHROME
+            ? new ChromeBrowser(Platform, screenResolutions, platformNameForOption, isArmRequired)
+            : null;
 }

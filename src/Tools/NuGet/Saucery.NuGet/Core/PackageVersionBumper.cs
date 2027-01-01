@@ -15,10 +15,19 @@ public static class PackageVersionBumper {
         return m.Success ? m.Groups[2].Value.Trim() : null;
     }
 
+    public static string? Bump(string projectPath) =>
+        Bump(projectPath, VersionSegment.Patch, false);
+
+    public static string? Bump(string projectPath, VersionSegment segment) =>
+        Bump(projectPath, segment, false);
+
+    public static string? Bump(string projectPath, bool dryRun) =>
+        Bump(projectPath, VersionSegment.Patch, dryRun);
+
     public static string? Bump(
         string projectPath,
-        VersionSegment segment = VersionSegment.Patch,
-        bool dryRun = false) {
+        VersionSegment segment,
+        bool dryRun) {
         var (text, encodingFactory) = ReadPreservingEncoding(projectPath);
 
         var m = PackageVersionRegex.Match(text);
@@ -47,7 +56,7 @@ public static class PackageVersionBumper {
             return null;
         }
 
-        var corePart = version.Split('-', '+')[0].Trim();
+        var corePart = version.Split(new[] { '-', '+' })[0].Trim();
         var parts = corePart.Split('.');
 
         if(parts.Length < 1) {
@@ -73,6 +82,9 @@ public static class PackageVersionBumper {
                 break;
             case VersionSegment.Patch:
                 segs[2]++;
+                break;
+            default:
+                // Retain the existing no-change behavior for an unknown segment.
                 break;
         }
 

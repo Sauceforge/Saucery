@@ -15,16 +15,13 @@ internal class ChromeBrowser(
                              bv.Name!.Equals(sp.latest_stable_version) || 
                              bv.Name.Equals(sp.short_version));
 
-    public int MinimumVersion(SupportedPlatform sp) => sp.Os switch
-    {
+    public int MinimumVersion(SupportedPlatform sp) => sp.Os is
         SauceryConstants.PLATFORM_WINDOWS_11 or
         SauceryConstants.PLATFORM_WINDOWS_10 or
         SauceryConstants.PLATFORM_WINDOWS_81 or
         SauceryConstants.PLATFORM_WINDOWS_8 or
         SauceryConstants.PLATFORM_MAC_12 or
-        SauceryConstants.PLATFORM_MAC_11 => 75,
-        _ => 0,
-    };
+        SauceryConstants.PLATFORM_MAC_11 ? 75 : 0;
 
     public override bool IsSupportedVersion(SupportedPlatform sp) => 
         (sp.short_version_as_int != 0 && 

@@ -197,7 +197,9 @@ internal sealed class RepositoryValidator
         if(Regex.IsMatch(
             output,
             @"(?im)^\s*failed\s+Saucery\.Core\.Tests\.XUnitv3\."))
+        {
             return true;
+        }
 
         // Generic assertion-shaped XunitException, while avoiding fixture-only failures.
         return output.Contains("XunitException", StringComparison.Ordinal) &&

@@ -3,7 +3,7 @@ namespace Saucery.Core.Util;
 public static class SauceryConstants {
     //ACTIVATION DETAILS
     internal const string MY_USERNAME = "saucefauge";
-    public static readonly string MY_USERNAME_LOWER = MY_USERNAME.ToLower();
+    public static readonly string MY_USERNAME_LOWER = MY_USERNAME.ToLowerInvariant();
     internal const string COMPANYNAME = "SauceForge";
     internal const string EDITION = "Enterprise";
     internal const string KEYNAME = "SauceryKey";

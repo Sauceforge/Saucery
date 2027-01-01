@@ -34,7 +34,7 @@ public class RealIOSFactoryVersionTests(PlatformConfiguratorAllFixture fixture) 
     }
 }
 
-public class RealIOSDataClass
+public static class RealIOSDataClass
 {
     public static IEnumerable<object?[]> SupportedTestCases => sourceArray.Select(v => new object?[] { new IOSRealDevice("iPhone.*", v) });
 

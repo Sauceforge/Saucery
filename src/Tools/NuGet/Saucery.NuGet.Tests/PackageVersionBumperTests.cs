@@ -28,6 +28,9 @@ public class PackageVersionBumperTests {
     [InlineData("4.10.6", VersionSegment.Patch, "4.10.7")]
     [InlineData("1.0.0", VersionSegment.Major, "2.0.0")]
     [InlineData("0.9.9", VersionSegment.Patch, "0.9.10")]
+    [InlineData("1.2.3+build.42", VersionSegment.Patch, "1.2.4")]
+    [InlineData("1.2.3-beta+build.42", VersionSegment.Patch, "1.2.4")]
+    [InlineData("1.2.3+build.42", VersionSegment.Minor, "1.3.0")]
     public void IncrementVersion_ReturnsCorrectResult(string input, VersionSegment segment, string expected) {
         var result = PackageVersionBumper.IncrementVersion(input, segment);
         Assert.Equal(expected, result);

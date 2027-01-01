@@ -429,7 +429,7 @@ function Get-RdcJobsDirect {
   return @($all.ToArray())
 }
 
-function New-JobRecord {
+function ConvertTo-JobRecord {
   param(
     [string]$Source,
     [string]$Kind,
@@ -547,7 +547,7 @@ if (-not $SkipAnalytics) {
     $resolved = Resolve-DeletableJob -CandidateIds $candidateIds
 
     if ($null -eq $resolved) {
-      $notDeletable += New-JobRecord `
+      $notDeletable += ConvertTo-JobRecord `
         -Source "analytics" `
         -Kind "unknown" `
         -JobId "" `
@@ -560,7 +560,7 @@ if (-not $SkipAnalytics) {
     if (-not $seenDeleteIds.ContainsKey($resolved.Id)) {
       $seenDeleteIds[$resolved.Id] = $true
 
-      $deletable += New-JobRecord `
+      $deletable += ConvertTo-JobRecord `
         -Source "analytics" `
         -Kind $resolved.Kind `
         -JobId $resolved.Id `
@@ -596,7 +596,7 @@ if (-not $SkipRdcDirect) {
     $candidateIds = @(Get-CandidateJobIds $job)
 
     if ($candidateIds.Count -eq 0) {
-      $notDeletable += New-JobRecord `
+      $notDeletable += ConvertTo-JobRecord `
         -Source "rdc-direct" `
         -Kind "rdc" `
         -JobId "" `
@@ -614,7 +614,7 @@ if (-not $SkipRdcDirect) {
 
     $seenDeleteIds[$jobId] = $true
 
-    $deletable += New-JobRecord `
+    $deletable += ConvertTo-JobRecord `
       -Source "rdc-direct" `
       -Kind "rdc" `
       -JobId $jobId `

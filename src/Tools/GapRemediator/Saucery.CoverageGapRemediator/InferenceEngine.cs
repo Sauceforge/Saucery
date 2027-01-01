@@ -225,7 +225,7 @@ internal static class MissingSynthesizer
         TransformationMap map)
     {
         CloneConstantDependencies(context, changes, source, map);
-        CloneNamespaceImports(context, changes, source, map);
+        CloneNamespaceImports(changes, source, map);
     }
 
     private static void CloneConstantDependencies(
@@ -279,7 +279,6 @@ internal static class MissingSynthesizer
     }
 
     private static void CloneNamespaceImports(
-        RepositoryContext context,
         ChangeCollector changes,
         PlatformPrototype source,
         TransformationMap map)
@@ -1546,7 +1545,7 @@ internal static class ObsoleteSynthesizer
 internal sealed class TransformationMap
 {
     private readonly IReadOnlyList<(string From, string To)> replacements;
-    private TransformationMap(IReadOnlyList<(string From, string To)> replacements, string product, string creator, string browser)
+    public TransformationMap(IReadOnlyList<(string From, string To)> replacements, string product, string creator, string browser)
     {
         this.replacements = replacements;
         TargetProductType = product;

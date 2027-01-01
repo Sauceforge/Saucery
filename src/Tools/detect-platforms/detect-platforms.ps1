@@ -122,7 +122,7 @@ $testPlatformTypes = @(
     Join-Path $RepoRoot 'src\Testing\Core\Saucery.Core.Tests.XUnitv3\REST\PlatformTypes.cs'
 )
 
-function Ensure-LineInFactory {
+function Get-UpdatedFactoryContent {
     param(
         [string]$Content,
         [int]$Major
@@ -175,7 +175,7 @@ function Ensure-LineInFactory {
     }
 }
 
-function Ensure-LineInDojo {
+function Get-UpdatedDojoContent {
     param(
         [string]$Content,
         [int]$Major
@@ -228,7 +228,7 @@ function Ensure-LineInDojo {
     }
 }
 
-function Ensure-LineInTestTypes {
+function Get-UpdatedTestTypesContent {
     param(
         [string]$Content,
         [int]$Major,
@@ -279,7 +279,7 @@ foreach ($version in $versions) {
 
     if (Test-Path -LiteralPath $factoryFile) {
         $text = Read-File $factoryFile
-        $result = Ensure-LineInFactory $text $version
+        $result = Get-UpdatedFactoryContent -Content $text -Major $version
 
         if ($result.Added) {
             Backup-File $factoryFile
@@ -289,7 +289,7 @@ foreach ($version in $versions) {
 
     if (Test-Path -LiteralPath $dojoFile) {
         $text = Read-File $dojoFile
-        $result = Ensure-LineInDojo $text $version
+        $result = Get-UpdatedDojoContent -Content $text -Major $version
 
         if ($result.Added) {
             Backup-File $dojoFile
@@ -301,10 +301,10 @@ foreach ($version in $versions) {
         if (Test-Path -LiteralPath $testFile) {
             $text = Read-File $testFile
 
-            $result1 = Ensure-LineInTestTypes $text $version 'SupportedPlatformTypes'
+            $result1 = Get-UpdatedTestTypesContent -Content $text -Major $version -Section 'SupportedPlatformTypes'
             $text = $result1.Content
 
-            $result2 = Ensure-LineInTestTypes $text $version 'SupportedRealDeviceTypes'
+            $result2 = Get-UpdatedTestTypesContent -Content $text -Major $version -Section 'SupportedRealDeviceTypes'
             $text = $result2.Content
 
             if ($result1.Added -or $result2.Added) {

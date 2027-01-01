@@ -12,7 +12,6 @@ namespace Saucery.Core.Tests.XUnitv3;
 public class MerlinPlatformTests(PlatformConfiguratorAllFixture fixture) : IClassFixture<PlatformConfiguratorAllFixture>
 {
     private readonly PlatformConfiguratorAllFixture _fixture = fixture;
-    private int _validCount = 0;
 
     [Fact]
     public void ValidDesktopPlatformTest()
@@ -98,15 +97,15 @@ public class MerlinPlatformTests(PlatformConfiguratorAllFixture fixture) : IClas
 
     private void ProcessBrowserVersions(List<BrowserVersion> browserVersions)
     {
-        _validCount = 0;
+        var validCount = 0;
         foreach (var bv in browserVersions)
         {
             if (bv != null)
             {
-                _validCount++;
+                validCount++;
             }
         }
 
-        _validCount.ShouldBeEquivalentTo(browserVersions.Count);
+        validCount.ShouldBeEquivalentTo(browserVersions.Count);
     }
 }

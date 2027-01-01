@@ -48,7 +48,13 @@ public static class UpdatePlanExecutor {
             _ = XDocument.Load(stream);
         }
     }
-    public static void Execute(UpdatePlan plan, bool dryRun = false, CancellationToken ct = default) {
+    public static void Execute(UpdatePlan plan) => Execute(plan, false, CancellationToken.None);
+
+    public static void Execute(UpdatePlan plan, bool dryRun) => Execute(plan, dryRun, CancellationToken.None);
+
+    public static void Execute(UpdatePlan plan, CancellationToken ct) => Execute(plan, false, ct);
+
+    public static void Execute(UpdatePlan plan, bool dryRun, CancellationToken ct) {
         Validate(plan);
         
         if (dryRun || plan.Files.Count == 0) { 
@@ -118,9 +124,10 @@ public static class UpdatePlanExecutor {
     static void TryDelete(string path) { 
         try { 
             File.Delete(path); 
-        } catch (IOException) { 
-        } 
-        catch (UnauthorizedAccessException) { 
+        } catch (IOException) {
+            // Best-effort cleanup: preserve the original apply or rollback outcome.
+        } catch (UnauthorizedAccessException) {
+            // A locked or inaccessible temporary file must not mask the original outcome.
         } 
     }
 }

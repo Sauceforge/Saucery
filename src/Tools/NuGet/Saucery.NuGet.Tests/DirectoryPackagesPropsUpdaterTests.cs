@@ -326,7 +326,8 @@ public class DirectoryPackagesPropsUpdaterTests {
     }
 
     private sealed class StubNuGetApiClient(Dictionary<string, string[]> data) : INuGetApiClient {
-        public Task<IReadOnlyList<string>> GetAvailableVersionsAsync(string packageId, CancellationToken ct) { 
+        public Task<IReadOnlyList<string>> GetAvailableVersionsAsync(string packageId, CancellationToken ct) {
+            ct.ThrowIfCancellationRequested();
             var versions = data.TryGetValue(packageId, out var list) ? list : [];
             return Task.FromResult((IReadOnlyList<string>)versions);
         }

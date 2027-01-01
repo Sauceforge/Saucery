@@ -5,6 +5,8 @@ using System.Xml;
 namespace Saucery.NuGet.Core;
 
 public sealed class DirectoryPackagePropsUpdater(INuGetApiClient apiClient) {
+    // Existing callers select independent named options; overloads would remove valid combinations.
+#pragma warning disable S2360
     public async Task<UpdateResult> UpdateAsync(
         string filePath, bool includePrerelease = false,
         bool dryRun = false,
@@ -12,6 +14,7 @@ public sealed class DirectoryPackagePropsUpdater(INuGetApiClient apiClient) {
         int? versionsBehindLatest = null,
         IReadOnlyDictionary<string, int>? perPackageVersionsBehind = null,
         CancellationToken ct = default) {
+#pragma warning restore S2360
 
         var (rawText, encodingFactory) = ReadPreservingEncoding(filePath);
 

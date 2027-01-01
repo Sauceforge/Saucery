@@ -124,11 +124,17 @@ public class EmulatedAndroidOptionsTests {
             [],
             SauceryConstants.ANDROID) {
         public override BrowserVersion? FindVersion(
-            SupportedPlatform supportedPlatform) =>
-            null;
+            SupportedPlatform supportedPlatform) {
+            // The test double has no additional browser versions to discover.
+            _ = supportedPlatform;
+            return null;
+        }
 
         public override bool IsSupportedVersion(
-            SupportedPlatform supportedPlatform) =>
-            true;
+            SupportedPlatform supportedPlatform) {
+            // This test double deliberately accepts every platform.
+            _ = supportedPlatform;
+            return true;
+        }
     }
 }

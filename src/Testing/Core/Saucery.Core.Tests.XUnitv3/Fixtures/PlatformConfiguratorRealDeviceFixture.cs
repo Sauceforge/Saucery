@@ -3,7 +3,7 @@
 namespace Saucery.Core.Tests.XUnitv3.Fixtures;
 
 public class PlatformConfiguratorRealDeviceFixture {
-    public readonly PlatformConfigurator PlatformConfigurator;
+    public PlatformConfigurator PlatformConfigurator { get; }
 
     public PlatformConfiguratorRealDeviceFixture() => PlatformConfigurator = new PlatformConfigurator(PlatformFilter.RealDevice);
 }

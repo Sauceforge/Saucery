@@ -7,7 +7,7 @@ internal sealed class RepositoryModel
     private readonly RepositoryContext context;
     private readonly Dictionary<string, string[]> lines;
 
-    private RepositoryModel(RepositoryContext context, Dictionary<string, string[]> lines, IReadOnlyList<PlatformPrototype> prototypes)
+    public RepositoryModel(RepositoryContext context, Dictionary<string, string[]> lines, IReadOnlyList<PlatformPrototype> prototypes)
     {
         this.context = context;
         this.lines = lines;
@@ -85,7 +85,7 @@ internal sealed class RepositoryModel
             // unversioned desktop family (for example Linux), not from Mac27/Windows11.
             .ThenByDescending(p => target.Kind != PlatformRequirementKind.DesktopPlatform ||
                                    targetIsVersioned == !string.IsNullOrWhiteSpace(p.Version))
-            .ThenBy(p => targetNumber == 0 || p.VersionNumber == 0 ? 0 : Math.Abs(p.VersionNumber - targetNumber))
+            .ThenBy(p => IsZeroVersion(targetNumber) || IsZeroVersion(p.VersionNumber) ? 0 : Math.Abs(p.VersionNumber - targetNumber))
             .ThenByDescending(p => p.Registrations.Count)
             .First();
     }
@@ -111,7 +111,7 @@ internal sealed class RepositoryModel
                     ? Major(p.Version) == targetMajor
                     : VersionsEquivalent(p.Version, target.Version))
             .ThenBy(p =>
-                targetNumber == 0 || p.VersionNumber == 0
+                IsZeroVersion(targetNumber) || IsZeroVersion(p.VersionNumber)
                     ? double.MaxValue
                     : Math.Abs(p.VersionNumber - targetNumber))
             .ThenByDescending(p => p.Registrations.Count)
@@ -294,6 +294,10 @@ internal sealed class RepositoryModel
             : parts.Length == 1 || parts[1] == "0" ? parts[0] : parts[0] + parts[1];
     }
 
+    // Zero is the sentinel for an unknown version; use the smallest positive double
+    // so this check preserves the original exact-zero semantics, including negative zero.
+    private static bool IsZeroVersion(double value) => Math.Abs(value) < double.Epsilon;
+
     internal static double VersionNumber(string version)
     {
         var clean = version.Replace(".x", ".0", StringComparison.OrdinalIgnoreCase);
@@ -305,20 +309,23 @@ internal sealed class RepositoryModel
         var result = new List<MethodSite>();
         foreach(var (file, lines) in files.Where(x => x.Key.StartsWith(RepositoryContext.CoreDirectory + "/", StringComparison.OrdinalIgnoreCase)))
         {
-            for(var i = 0; i < lines.Length; i++)
+            var i = 0;
+            while(i < lines.Length)
             {
                 if(!lines[i].Contains(prefix, StringComparison.OrdinalIgnoreCase) && !lines[i].Contains(family, StringComparison.OrdinalIgnoreCase))
                 {
+                    i++;
                     continue;
                 }
 
                 if(!Regex.IsMatch(lines[i], @"\b(?:private|internal|public)\s+static\b") || !lines[i].Contains('('))
                 {
+                    i++;
                     continue;
                 }
                 var end = FindMethodEnd(lines, i);
                 result.Add(new MethodSite(file, i, end, string.Join(Environment.NewLine, lines[i..(end + 1)])));
-                i = end;
+                i = end + 1;
             }
         }
         return result;

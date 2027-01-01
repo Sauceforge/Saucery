@@ -16,11 +16,20 @@ public static class VersionResolver {
                 ? n
                 : null;
 
+    public static string? FindNextVersion(string currentVersion, IReadOnlyList<string> availableVersions) =>
+        FindNextVersion(currentVersion, availableVersions, false, null);
+
+    public static string? FindNextVersion(string currentVersion, IReadOnlyList<string> availableVersions, bool includePrerelease) =>
+        FindNextVersion(currentVersion, availableVersions, includePrerelease, null);
+
+    public static string? FindNextVersion(string currentVersion, IReadOnlyList<string> availableVersions, int? versionsBehindLatest) =>
+        FindNextVersion(currentVersion, availableVersions, false, versionsBehindLatest);
+
     public static string? FindNextVersion(
-        string currentVersion, 
-        IReadOnlyList<string> availableVersions, 
-        bool includePrerelease = false,
-        int? versionsBehindLatest = null) 
+        string currentVersion,
+        IReadOnlyList<string> availableVersions,
+        bool includePrerelease,
+        int? versionsBehindLatest)
     {
         if(!NuGetVersion.TryParse(currentVersion, out var current)) {
             return null;

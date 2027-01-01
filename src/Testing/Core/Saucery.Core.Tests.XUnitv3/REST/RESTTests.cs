@@ -69,7 +69,7 @@ public class RestTests(PlatformConfiguratorAllFixture fixture) : IClassFixture<P
                 m.GetParameters().Length == 0);
 
         if(inst is not null) {
-            return (IList)inst.MakeGenericMethod(platformType).Invoke(groups, null)!;
+            return RequirePlatformList(inst.MakeGenericMethod(platformType).Invoke(groups, null));
         }
 
         // 2) Otherwise, locate an extension method
@@ -88,8 +88,13 @@ public class RestTests(PlatformConfiguratorAllFixture fixture) : IClassFixture<P
 
         var gm = ext.MakeGenericMethod(platformType);
 
-        return (IList)gm.Invoke(null, [groups])!;
+        return RequirePlatformList(gm.Invoke(null, [groups]));
     }
+
+    private static IList RequirePlatformList(object? result) =>
+        result is IList list
+            ? list
+            : throw new InvalidOperationException("GetPlatform<T> did not return an IList.");
 
     private static bool ParameterAccepts(Type paramType, Type actual) =>
         paramType.IsAssignableFrom(actual) ||

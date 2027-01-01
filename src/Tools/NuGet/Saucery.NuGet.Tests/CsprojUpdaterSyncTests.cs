@@ -89,6 +89,7 @@ public class CsprojUpdaterSyncTests {
 
     private sealed class StubNuGetApiClient(Dictionary<string, string[]> data) : INuGetApiClient {
         public Task<IReadOnlyList<string>> GetAvailableVersionsAsync(string packageId, CancellationToken cancellationToken = default) {
+            cancellationToken.ThrowIfCancellationRequested();
             var versions = data.TryGetValue(packageId, out var list) ? list : [];
             return Task.FromResult<IReadOnlyList<string>>(versions);
         }

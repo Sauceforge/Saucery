@@ -61,12 +61,12 @@ public sealed class ProjectVersionPlanner(DiscoveryResult discovery, IReadOnlyDi
                 var sync = project.Policy.SyncWith;
                 var candidates = project.Dependencies.Where(d => Ids.Equals(d.Package, sync)).Select(d => d.Source != null && updated.TryGetValue(d.Source, out var version) ? version : d.Version).ToList();
                 if(candidates.Count == 0) {
-                    foreach(var reference in References(project)) {
-                        if(Ids.Equals(Path.GetFileNameWithoutExtension(reference.Path), sync) ||
-                            reference.Targets.Any(t => Ids.Equals(t.PackageId, sync))) {
-                            candidates.Add(Resolve(reference)!);
-                        }
-                    }
+                    candidates = References(project)
+                        .Where(reference =>
+                            Ids.Equals(Path.GetFileNameWithoutExtension(reference.Path), sync) ||
+                            reference.Targets.Any(t => Ids.Equals(t.PackageId, sync)))
+                        .Select(reference => Resolve(reference)!)
+                        .ToList();
                 }
 
                 // Legacy central sync fallback, only when neither a package nor a project reference matches.

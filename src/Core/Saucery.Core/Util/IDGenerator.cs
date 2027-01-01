@@ -3,7 +3,7 @@
 public sealed class IdGenerator
 {
     private readonly string _theId;
-    public static IdGenerator Instance { get; } = new();
+    public static IdGenerator Instance { get; }
     
     public static string Id => Instance._theId;
 
@@ -11,6 +11,7 @@ public sealed class IdGenerator
     // not to mark type as beforefieldinit
     static IdGenerator()
     {
+        Instance = new IdGenerator();
     }
 
     private IdGenerator()

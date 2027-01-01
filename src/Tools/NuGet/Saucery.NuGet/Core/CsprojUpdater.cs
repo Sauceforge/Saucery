@@ -81,6 +81,8 @@ public sealed class CsprojUpdater(INuGetApiClient apiClient) {
         return map;
     }
 
+    // Existing callers select independent named options; overloads would remove valid combinations.
+#pragma warning disable S2360
     public async Task<UpdateResult> UpdateAsync(
         string projectPath,
         bool includePrerelease = false,
@@ -92,6 +94,7 @@ public sealed class CsprojUpdater(INuGetApiClient apiClient) {
         IReadOnlyDictionary<string, string>? externalResolvedVersions = null,
         int? versionsBehindLatest = null,
         CancellationToken ct = default) {
+#pragma warning restore S2360
         var (rawText, encodingFactory) = ReadPreservingEncoding(projectPath);
 
         XmlDocument doc;

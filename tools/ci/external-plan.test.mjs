@@ -98,14 +98,25 @@ test('duplicate framework selections cannot duplicate suites', () => {
 
 test('workflow receives a serialised matrix and has_tests output', async () => {
   const outputs = new Map();
+  const logs = [];
+  const summaries = [];
   const core = {
     setOutput: (key, value) => outputs.set(key, value),
-    info: () => {},
-    summary: { addRaw: () => ({ write: async () => {} }) },
+    info: message => logs.push(message),
+    summary: {
+      addRaw: message => ({
+        write: async () => {
+          summaries.push(message);
+        },
+      }),
+    },
   };
   const plan = await runExternalPlan(core, ['TUnit']);
   assert.equal(outputs.get('matrix'), JSON.stringify(plan.matrix));
   assert.equal(outputs.get('has_tests'), 'true');
   await runExternalPlan(core, []);
   assert.equal(outputs.get('has_tests'), 'false');
+  assert.ok(logs.length > 0);
+  assert.equal(summaries.length, 2);
+  assert.match(summaries[0], /TUnit/);
 });

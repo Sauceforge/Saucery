@@ -5,7 +5,10 @@ using Saucery.NuGet.Core;
 public sealed class UpdatePlanBuilder(DependencyDiscovery scanner, INuGetApiClient versions) {
     static readonly StringComparer Ids = StringComparer.OrdinalIgnoreCase;
     
-    public async Task<UpdatePlan> BuildAsync(UpdateOptions options, CancellationToken ct = default) {
+    public Task<UpdatePlan> BuildAsync(UpdateOptions options) =>
+        BuildAsync(options, CancellationToken.None);
+
+    public async Task<UpdatePlan> BuildAsync(UpdateOptions options, CancellationToken ct) {
         // DISCOVER: no writes; immutable source identities and effective dependency snapshots.
         var discovery = await scanner.DiscoverAsync(options, ct);
 

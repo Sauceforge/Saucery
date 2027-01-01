@@ -869,7 +869,7 @@ When Central Package Management is used, no additional command-line option is re
 
 For a real-world example, see the Saucery dogfooding pipeline:
 
-https://github.com/Sauceforge/Saucery/blob/master/.github/workflows/saucery-nuget-sync-and-commit.yml
+<https://github.com/Sauceforge/Saucery/blob/master/.github/workflows/saucery-nuget-sync-and-commit.yml>
 
 ---
 
@@ -928,7 +928,7 @@ Contributions are welcome.
 
 Source:
 
-https://github.com/Sauceforge/Saucery
+<https://github.com/Sauceforge/Saucery>
 
 ---
 

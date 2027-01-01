@@ -77,7 +77,6 @@ Obsolete-candidate deletion remains opt-in because the reporter deliberately cal
 
 Validation builds both Core projects and verifies the discrepancy with CoverageGapReporter. Runtime test failures caused by the live Sauce Labs acquisition hook are reported as inconclusive rather than as remediation failures.
 
-
 ## Multiple test suites
 
 The remediator discovers every top-level `Saucery.Core.Tests*` project and treats it as a first-class test surface. This includes both:
@@ -91,11 +90,9 @@ Additions and removals update test data in every discovered test suite. Validati
 
 An obsolete real-device major (for example `iOS 14.x`) removes only its real-device declarations: the bare-major lines in `FindIOSPlatform`/`FindAndroidPlatform` and `CreateRealPlatform`, and that family's real-device test data (`IOSRealDevice`/`AndroidRealDevice` rows, `typeof` entries in `SupportedRealDeviceTypes`, and the version in `RealIOS*`/`RealAndroid*` version lists). The product/creator pair and the simulator declarations are kept while simulators still use them; only when nothing else references them does the whole-platform removal below apply.
 
-
 ## Obsolete removal safety
 
 Obsolete remediation removes matching registrations first and never line-edits owned platform/creator class declarations. Product/creator files are deleted only when no surviving source or test project references their declared symbols. Shared platform slices, such as an exact simulator version whose major real-device family is still supported, remain intact.
-
 
 ## Obsolete platform remediation
 
@@ -113,12 +110,12 @@ Reporter disappearance is **not** a success criterion for obsolete candidates. T
 
 Reporter disappearance remains the success criterion for `Missing` discrepancies.
 
-
 ## Unit-test remediation for obsolete platforms
 
 Deleting an obsolete platform implementation also updates both discovered Core test suites.
 
 The remediator removes:
+
 - direct references to the deleted `ConcreteProduct`/`PlatformCreator` types;
 - exact obsolete platform data rows such as `SauceryConstants.PLATFORM_WINDOWS_8` and `SauceryConstants.PLATFORM_WINDOWS_81`;
 - matching strongly typed iOS/Android data rows for the obsolete major version.
@@ -126,7 +123,6 @@ The remediator removes:
 When rows are removed from a `DataProviders` source, the matching platform-count test (`DesktopPlatformsTest`, `IOSPlatformsTest`, or `AndroidPlatformsTest`) is decremented by exactly the number of removed rows in that test project.
 
 External Sauce Labs fixture-construction failures are treated as inconclusive only when the run contains no ordinary assertion failure. A real assertion failure such as a stale platform count still fails remediation and must be repaired.
-
 
 ## Validation test runner
 
@@ -137,7 +133,6 @@ For actual unit-test execution, the validator runs **only**:
 `Saucery.Core.Tests.XUnitv3/Saucery.Core.Tests.XUnitv3.csproj`
 
 The TUnit project is compiled but is not executed by the remediation pipeline. If the required xUnit.v3 project cannot be found, validation fails explicitly.
-
 
 ## Unit-test remediation
 
@@ -151,11 +146,9 @@ Obsolete platform remediation repairs both `Saucery.Core.Tests` and `Saucery.Cor
 
 Any genuine xUnit.v3 assertion failure is a hard failure. It takes precedence over recognized Sauce Labs infrastructure failures, causing transaction rollback and preventing branch/commit/PR creation.
 
-
 ## ChangeCollector consistency
 
 `ChangeCollector.Write` persists remediated content immediately through `RepositoryTransaction`. Subsequent remediation steps read the current transactional file content with `ChangeCollector.Read`; there is no separate pending-write dictionary.
-
 
 ## Count assertion scope
 
@@ -166,7 +159,6 @@ Count assertions are adjusted only for the inventory that actually feeds them:
 - Android removals adjust `AndroidPlatformsTest` only.
 
 This prevents an iOS/Android remediation from incorrectly decrementing the desktop-backed `AllPlatformsTest` count.
-
 
 ## Test result authority
 
@@ -182,7 +174,6 @@ Validation fails immediately if output contains any of:
 
 Only after confirming that the output contains no failed tests may an exit code of zero be treated as PASS. This prevents a successful `dotnet run` process code from masking failed xUnit.v3 tests.
 
-
 ## Internally consistent obsolete remediation
 
 Obsolete remediation now updates the complete platform declaration surface:
@@ -197,7 +188,6 @@ Obsolete remediation now updates the complete platform declaration surface:
 
 Exact mobile versions that share a major-family implementation are handled specially. For example, an obsolete `iOS 26.0` declaration does not delete a shared `IOS26Platform` used for `iOS 26.x`; only the exact `26.0` declaration/test data is removed.
 
-
 ## Complete obsolete implementation slice
 
 For a whole obsolete platform family, remediation deletes the complete dedicated implementation slice when those classes exist:
@@ -209,7 +199,6 @@ For a whole obsolete platform family, remediation deletes the complete dedicated
 It then removes the exact corresponding declarations from `BrowserFactory.cs` and `DojoExtensions.cs`, repairs matching test data/usages, builds the solution, and runs the xUnit.v3 validation suite.
 
 Exact-version declarations that share a major-family implementation (for example `iOS 26.0` sharing `IOS26Platform`) do not delete the shared family classes.
-
 
 ## Repository-graph obsolete discovery
 
@@ -227,11 +216,9 @@ The resolver follows the repository's actual wiring:
 
 Exact mobile versions that share a major-family implementation remain declaration-only removals.
 
-
 ## Shared obsolete platform identity
 
 Exact platform identity resolution is shared by obsolete discovery and synthesis through `ObsoletePlatformIdentity.Exact`. This prevents resolver code from depending on a private synthesizer method.
-
 
 ## Owned obsolete slice discovery
 
@@ -247,11 +234,9 @@ If any required implementation cannot be uniquely resolved, remediation fails in
 
 After discovery, the remediator deletes all three implementation files, removes exact declarations from `BrowserFactory.cs` and `DojoExtensions.cs`, repairs test data, builds, and validates xUnit.v3.
 
-
 ## Nullable resolver fix
 
 Required obsolete implementation slices now use explicit null checks and non-null tuple locals before constructing `ObsoleteTarget`. No nullable tuple `.Value` dereferences remain in the resolver.
-
 
 ## Deterministic obsolete slice resolution
 
@@ -263,13 +248,11 @@ For example, `Windows8PlatformCreator` is located by class declaration even when
 
 Windows obsolete remediation requires a matching BrowserFactory `*BrowserCreator` registration. Shared-family exact mobile versions such as `iOS 26.0 -> IOS26Platform` remain declaration-only cleanup.
 
-
 ## Effective obsolete version identity
 
 Obsolete remediation now normalizes the target version from `CoverageDiscrepancy.Version` when present, otherwise from `DisplayName` (`Windows 8`, `Windows 8.1`, `iOS 26.0`, etc.). The normalized version is reused for exact product type resolution, Windows platform constants, BrowserFactory registration matching, declaration removal, and obsolete test-row matching.
 
 Shared-family exact mobile versions are detected from the actual class surface rather than depending on `PlatformRequirementKind`; for example, `iOS 26.0` is declaration-only when `IOS260Platform` is absent but `IOS26Platform` exists.
-
 
 ## Obsolete candidates: AutoFix or fail
 
@@ -283,7 +266,6 @@ The invariant is now:
 - a plan-only PR caused by obsolete candidates silently falling back to `ManualReview` is no longer possible.
 
 `ManualReview` remains available only for non-obsolete inference paths.
-
 
 ## Idempotent obsolete cleanup
 

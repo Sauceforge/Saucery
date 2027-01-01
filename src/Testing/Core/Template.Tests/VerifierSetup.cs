@@ -9,8 +9,7 @@ public static class VerifierSetup {
     public static void ConfigureVerification() {
         RemoveBuildOutputFromSnapshots();
 
-        // TemplateVerifier 11.x no longer bundles a framework-specific snapshot verifier;
-        // it must be told which test framework's VerifyDirectory to use.
+        // Register the test framework-specific directory verifier required by TemplateVerifier 11.x.
         // A lambda is used instead of a method group because Verify.TUnit 33.x adds a
         // trailing optional lineNumber parameter that the delegate doesn't declare.
         VerificationEngine.DirectoryVerifier =

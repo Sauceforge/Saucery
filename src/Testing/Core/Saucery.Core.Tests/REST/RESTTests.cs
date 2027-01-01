@@ -9,7 +9,7 @@ using System.Runtime.CompilerServices;
 
 namespace Saucery.Core.Tests.REST;
 
-public class RestTests()
+public class RestTests
 {
     private static PlatformConfiguratorAllFixture _fixture = null!;
 
@@ -85,7 +85,7 @@ public class RestTests()
                 m.GetParameters().Length == 0);
 
         if(inst is not null) {
-            return (IList)inst.MakeGenericMethod(platformType).Invoke(groups, null)!;
+            return RequirePlatformList(inst.MakeGenericMethod(platformType).Invoke(groups, null));
         }
 
         // 2) Otherwise, locate an extension method: public static List<T> GetPlatform<T>(this X groups)
@@ -103,8 +103,13 @@ public class RestTests()
                    ?? throw new InvalidOperationException($"Cannot find GetPlatform<T> as instance or extension for receiver type {groupsType.FullName}.");
         var gm = ext.MakeGenericMethod(platformType);
         
-        return (IList)gm.Invoke(null, [groups])!;
+        return RequirePlatformList(gm.Invoke(null, [groups]));
     }
+
+    private static IList RequirePlatformList(object? result) =>
+        result is IList list
+            ? list
+            : throw new InvalidOperationException("GetPlatform<T> did not return an IList.");
 
     private static bool ParameterAccepts(Type paramType, Type actual) =>
         paramType.IsAssignableFrom(actual) ||

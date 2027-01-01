@@ -55,7 +55,11 @@ public class CsprojUpdaterProjectReferenceSyncTests
             var written = await File.ReadAllTextAsync(appCsproj, TestContext.Current.CancellationToken);
             Assert.Contains("<PackageVersion>4.5.6</PackageVersion>", written);
         } finally {
-            try { Directory.Delete(root, true); } catch { }
+            try {
+                Directory.Delete(root, true);
+            } catch {
+                // Best-effort cleanup must not hide the original assertion failure.
+            }
         }
     }
 
@@ -117,12 +121,17 @@ public class CsprojUpdaterProjectReferenceSyncTests
             var written = await File.ReadAllTextAsync(appCsproj, TestContext.Current.CancellationToken);
             Assert.Contains($"<PackageVersion>{coreResult.NewPackageVersion}</PackageVersion>", written);
         } finally {
-            try { Directory.Delete(root, true); } catch { }
+            try {
+                Directory.Delete(root, true);
+            } catch {
+                // Best-effort cleanup must not hide the original assertion failure.
+            }
         }
     }
 
     private sealed class StubNuGetApiClient(Dictionary<string, string[]> data) : INuGetApiClient {
         public Task<IReadOnlyList<string>> GetAvailableVersionsAsync(string packageId, CancellationToken cancellationToken = default) {
+            cancellationToken.ThrowIfCancellationRequested();
             var versions = data.TryGetValue(packageId, out var list) ? list : [];
             return Task.FromResult<IReadOnlyList<string>>(versions);
         }

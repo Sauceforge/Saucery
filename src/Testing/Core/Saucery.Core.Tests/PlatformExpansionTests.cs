@@ -6,7 +6,7 @@ using Shouldly;
 
 namespace Saucery.Core.Tests;
 
-public class PlatformExpansionTests() 
+public class PlatformExpansionTests
 {
     private static PlatformConfiguratorAllFixture _fixture = null!;
 

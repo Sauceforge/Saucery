@@ -6,7 +6,7 @@ using Saucery.Core.Dojo.Platforms.ConcreteProducts.PC;
 
 namespace Saucery.Core.Tests.REST.Data;
 
-public class PlatformTypes {
+public static class PlatformTypes {
     public static IEnumerable<object[]> SupportedPlatformTypes =>
         Select(
         [

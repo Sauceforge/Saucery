@@ -5,7 +5,7 @@ using Shouldly;
 
 namespace Saucery.Core.Tests;
 
-public class SauceryTestDataAllTests() : SauceryTestData {
+public class SauceryTestDataAllTests : SauceryTestData {
     private static PlatformConfiguratorAllFixture _fixture = null!;
 
     [Before(Class)]

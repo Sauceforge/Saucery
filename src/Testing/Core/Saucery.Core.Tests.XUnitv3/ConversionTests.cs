@@ -13,8 +13,6 @@ public class ConversionTests
         var result = longVersion.EndsWith(SauceryConstants.DOT)
                         ? longVersion.Trim()[..(longVersion.Length - 1)]
                         : longVersion.Trim();
-        // Optionally log the result if needed
-        // Console.WriteLine($"SanitisedLongVersion returning string '{result}'");
         result.ShouldBe("10.0");
     }
 }

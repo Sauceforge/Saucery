@@ -3,7 +3,10 @@ using Saucery.Core.OnDemand;
 
 namespace Saucery.Core.Util;
 
+// The published type has a public default constructor; retain it for compatibility.
+#pragma warning disable S1118
 public class DebugMessages {
+#pragma warning restore S1118
     internal static void PrintHaveDesktopPlatform()
     {
         if (UserChecker.ItIsMe())

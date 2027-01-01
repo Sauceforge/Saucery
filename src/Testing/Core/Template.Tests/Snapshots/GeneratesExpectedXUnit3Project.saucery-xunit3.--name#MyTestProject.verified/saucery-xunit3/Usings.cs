@@ -1,3 +1,1 @@
-//global using Xunit;
-
-[assembly: CollectionBehavior(MaxParallelThreads = 5)]
+// Global usings are provided by the project configuration.

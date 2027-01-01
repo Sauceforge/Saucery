@@ -1,11 +1,8 @@
-<p align="center">
-  <img src="/src/Core/Saucery.Core/Images/Saucery.Core.png" alt="Saucery" width="200">
-</p>
-
-<div align="center">
-<b>Automated testing made more awesome</b><br/>
-
 # Saucery
+
+![Saucery](/src/Core/Saucery.Core/Images/Saucery.Core.png)
+
+**Automated testing made more awesome**
 
 [![Codacy Badge](https://app.codacy.com/project/badge/Grade/0ba3cb69efe14366af8c84e485e80077)](https://app.codacy.com/gh/Sauceforge/Saucery/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_grade)
 [![Created](https://img.shields.io/github/created-at/sauceforge/saucery)](https://github.com/Sauceforge/Saucery)
@@ -16,13 +13,12 @@
 ![GitHub last commit (master)](https://img.shields.io/github/last-commit/Sauceforge/Saucery/master)
 ![Website](https://img.shields.io/website?url=https%3A%2F%2Fsauceforge.github.io)
 ![License](https://img.shields.io/github/license/Sauceforge/Saucery)
-</div>
 
 Saucery handles all the plumbing required to integrate with SauceLabs, making writing tests a breeze, so you only need to tell Saucery *what* you want. Saucery takes care of the *how*.
 
 Saucery comes in multiple flavors supporting popular test frameworks. Targeting all real and emulated [platforms](https://saucelabs.com/products/platform-configurator) for Appium and Selenium 4+. The templates below include example tests.
 
-### Packages
+## Packages
 
 | Package | Badges |
 | --- | --- |
@@ -58,11 +54,11 @@ These steps apply to all flavors:
 
 ### NUnit
 
-<img src="/src/FrontEnd/Saucery/Images/Saucery.NUnit.png" alt="Saucery" width="100"/>
+![Saucery](/src/FrontEnd/Saucery/Images/Saucery.NUnit.png)
 
 #### 🏁 Quick Start
 
-#### Using the Project Template (Recommended)
+##### Using the Project Template (Recommended)
 
 ```bash
 cd Templates
@@ -72,11 +68,11 @@ dotnet new saucery-nunit -n "MyTestProject"
 
 ### XUnit
 
-<img src="/src/FrontEnd/Saucery.XUnit/Images/Saucery.XUnit.png" alt="Saucery.XUnit" width="100"/>
+![Saucery.XUnit](/src/FrontEnd/Saucery.XUnit/Images/Saucery.XUnit.png)
 
-#### 🏁 Quick Start
+#### 🏁 XUnit Quick Start
 
-#### Using the Project Template (Recommended)
+##### Using the XUnit Project Template (Recommended)
 
 ```bash
 cd Templates
@@ -86,11 +82,11 @@ dotnet new saucery-xunit -n "MyTestProject"
 
 ### TUnit
 
-<img src="/src/FrontEnd/Saucery.TUnit/Images/Saucery.TUnit.png" alt="Saucery.XUnit" width="100"/>
+![Saucery.TUnit](/src/FrontEnd/Saucery.TUnit/Images/Saucery.TUnit.png)
 
-#### 🏁 Quick Start
+#### 🏁 TUnit Quick Start
 
-#### Using the Project Template (Recommended)
+##### Using the TUnit Project Template (Recommended)
 
 ```bash
 cd Templates
@@ -100,11 +96,11 @@ dotnet new saucery-tunit -n "MyTestProject"
 
 ### XUnit-v3
 
-<img src="/src/FrontEnd/Saucery.XUnit/Images/Saucery.XUnit.png" alt="Saucery.XUnit" width="100"/>
+![Saucery.XUnit](/src/FrontEnd/Saucery.XUnit/Images/Saucery.XUnit.png)
 
-#### 🏁 Quick Start
+#### 🏁 XUnit-v3 Quick Start
 
-#### Using the Project Template (Recommended)
+##### Using the XUnit-v3 Project Template (Recommended)
 
 ```bash
 cd Templates
@@ -128,7 +124,7 @@ Yes, Saucery supports Real Devices!
 
 ### NuGet
 
-<img src="/src/Tools/NuGet/Saucery.NuGet/Images/Saucery.NuGet.png" alt="Saucery.NuGet" width="100"/>
+![Saucery.NuGet](/src/Tools/NuGet/Saucery.NuGet/Images/Saucery.NuGet.png)
 
 A global .NET tool for managing NuGet package upgrades from [NuGet](https://nuget.org) and managing version relationships across multiple packages.
 
