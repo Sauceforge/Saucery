@@ -1,23 +1,28 @@
-# Saucery
-
 <!-- markdownlint-disable MD033 -->
+
+<h1 align="center">Saucery</h1>
 
 <p align="center">
   <img src="/src/Core/Saucery.Core/Images/Saucery.Core.png" alt="Saucery" width="200">
-
-
-  **Automated testing made more awesome**
-
-  [![Codacy Badge](https://app.codacy.com/project/badge/Grade/0ba3cb69efe14366af8c84e485e80077)](https://app.codacy.com/gh/Sauceforge/Saucery/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_grade)
-  [![Created](https://img.shields.io/github/created-at/sauceforge/saucery)](https://github.com/Sauceforge/Saucery)
-  ![Commits](https://img.shields.io/github/commit-activity/t/sauceforge/saucery)
-  [![NuGet](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Sauceforge/Saucery/master/src/badges/nuget-total-downloads.json&cacheSeconds=60)](https://www.nuget.org/profiles/fullcircle)
-  ![GitHub Repo stars](https://img.shields.io/github/stars/Sauceforge/Saucery)
-  [![GitHub Sponsors](https://img.shields.io/github/sponsors/Sauceforge)](https://github.com/sponsors/Sauceforge)
-  ![GitHub last commit (master)](https://img.shields.io/github/last-commit/Sauceforge/Saucery/master)
-  ![Website](https://img.shields.io/website?url=https%3A%2F%2Fsauceforge.github.io)
-  ![License](https://img.shields.io/github/license/Sauceforge/Saucery)
 </p>
+
+<p align="center">
+  <strong>Automated testing made more awesome</strong>
+</p>
+
+<div align="center">
+
+[![Codacy Badge](https://app.codacy.com/project/badge/Grade/0ba3cb69efe14366af8c84e485e80077)](https://app.codacy.com/gh/Sauceforge/Saucery/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_grade)
+[![Created](https://img.shields.io/github/created-at/sauceforge/saucery)](https://github.com/Sauceforge/Saucery)
+![Commits](https://img.shields.io/github/commit-activity/t/sauceforge/saucery)
+[![NuGet](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Sauceforge/Saucery/master/src/badges/nuget-total-downloads.json&cacheSeconds=60)](https://www.nuget.org/profiles/fullcircle)
+![GitHub Repo stars](https://img.shields.io/github/stars/Sauceforge/Saucery)
+[![GitHub Sponsors](https://img.shields.io/github/sponsors/Sauceforge)](https://github.com/sponsors/Sauceforge)
+![GitHub last commit (master)](https://img.shields.io/github/last-commit/Sauceforge/Saucery/master)
+![Website](https://img.shields.io/website?url=https%3A%2F%2Fsauceforge.github.io)
+![License](https://img.shields.io/github/license/Sauceforge/Saucery)
+
+</div>
 
 <!-- markdownlint-enable MD033 -->
 
